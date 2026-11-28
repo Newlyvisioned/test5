@@ -1,63 +1,215 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Admin</title>
+<html lang="en"><head><meta charset="utf-8"><title>Admin</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-body{font-family:sans-serif;max-width:1000px;margin:2rem auto;padding:0 1rem}
-table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border:1px solid #ccc;padding:.35rem;text-align:left;font-size:.9rem}
-input,select{padding:.3rem}nav button{margin-right:.4rem}.err{color:#b00}
-.pending{background:#fff7d6}.confirmed{background:#e3f7e3}.denied,.cancelled{background:#f3f3f3;color:#888}
-section{display:none}section.on{display:block}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c1c1e;background:#f7f7f8;line-height:1.5;font-size:15px}
+  .wrap{max-width:1100px;margin:0 auto;padding:2rem 1.25rem 4rem}
+  .center{max-width:380px;margin:4rem auto;padding:0 1.25rem}
+  .card{background:#fff;border:1px solid #e6e6e8;border-radius:14px;padding:1.6rem}
+  h1{font-size:1.5rem;letter-spacing:-.02em;margin:0 0 .3rem}
+  h2{font-size:1.15rem;letter-spacing:-.01em;margin:2rem 0 .8rem}
+  h2:first-child{margin-top:0}
+  .sub{color:#6b6b70;margin:0 0 1.5rem;font-size:.92rem}
+  label{display:block;font-size:.82rem;font-weight:600;margin-bottom:.35rem;color:#3f3f46}
+  input,select,textarea{width:100%;padding:.6rem .7rem;font-size:.95rem;font-family:inherit;color:#1c1c1e;background:#fff;border:1px solid #d4d4d8;border-radius:9px;transition:border-color .15s,box-shadow .15s}
+  input:focus,select:focus{outline:0;border-color:#1c1c1e;box-shadow:0 0 0 3px rgba(28,28,30,.1)}
+  .field{margin-bottom:1rem}
+  .row{display:flex;gap:.6rem;align-items:flex-end;flex-wrap:wrap}
+  header{background:#fff;border-bottom:1px solid #e6e6e8;padding:.9rem 0;margin-bottom:2rem}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-top:0;padding-bottom:0}
+  .brand{font-weight:700;font-size:1.05rem}
+  .brand span{display:block;font-weight:400;font-size:.82rem;color:#8a8a92;margin-top:.1rem}
+  nav{display:flex;gap:.35rem;flex-wrap:wrap}
+  nav button,.btn{font-family:inherit;font-size:.88rem;font-weight:600;padding:.55rem 1rem;border-radius:9px;border:1px solid transparent;background:#fff;color:#52525b;cursor:pointer;transition:all .15s}
+  nav button{border-color:#e6e6e8}
+  nav button:hover{background:#f0f0f2;color:#1c1c1e}
+  nav button.on{background:#1c1c1e;color:#fff;border-color:#1c1c1e}
+  .btn.primary{background:#1c1c1e;color:#fff}
+  .btn.primary:hover{background:#000}
+  .btn.ghost{border-color:#d4d4d8;color:#1c1c1e}
+  .btn.ghost:hover{background:#f0f0f2}
+  .btn.tiny{padding:.38rem .7rem;font-size:.8rem;border-color:#d4d4d8;color:#3f3f46}
+  .btn.tiny:hover{background:#f0f0f2}
+  .btn.ok{background:#15803d;color:#fff;border-color:#15803d}
+  .btn.ok:hover{background:#166534}
+  .btn.no{background:#fff;color:#b42318;border-color:#fecaca}
+  .btn.no:hover{background:#fef2f2}
+  table{border-collapse:separate;border-spacing:0;width:100%;background:#fff;border:1px solid #e6e6e8;border-radius:12px;overflow:hidden;margin:.5rem 0 1rem}
+  th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;padding:.7rem .8rem;border-bottom:1px solid #e6e6e8;background:#fafafa}
+  td{padding:.75rem .8rem;border-bottom:1px solid #f0f0f2;font-size:.9rem;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  tr.pending td:first-child{box-shadow:inset 3px 0 0 #f59e0b}
+  tr.confirmed td:first-child{box-shadow:inset 3px 0 0 #15803d}
+  tr.denied td,tr.cancelled td{color:#8a8a92}
+  .pill{display:inline-block;padding:.2rem .55rem;border-radius:999px;font-size:.75rem;font-weight:600}
+  .pill.pending{background:#fffbeb;color:#92400e}
+  .pill.confirmed{background:#f0fdf4;color:#15803d}
+  .pill.denied,.pill.cancelled{background:#f4f4f5;color:#71717a}
+  .who{font-weight:600}
+  .meta{color:#8a8a92;font-size:.82rem;display:block}
+  .acts{display:flex;gap:.35rem;flex-wrap:wrap}
+  section{display:none}section.on{display:block}
+  .split{display:grid;grid-template-columns:1fr 320px;gap:2rem;align-items:start}
+  @media(max-width:760px){.split{grid-template-columns:1fr}}
+  .note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:.85rem 1rem;border-radius:10px;font-size:.9rem;margin:0 0 1rem}
+  #msg{margin-top:1rem;padding:.9rem 1rem;border-radius:10px;font-size:.92rem;display:none}
+  #msg.err{display:block;background:#fef2f2;color:#b42318;border:1px solid #fecaca}
+  #msg.good{display:block;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 .8rem;flex-wrap:wrap}
+  .cal-nav{display:flex;gap:.35rem;align-items:center}
+  .cal-month{font-weight:700;font-size:1.05rem;letter-spacing:-.01em}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:.4rem}
+  .cal .dow{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;text-align:center;padding-bottom:.2rem}
+  .cal .day{background:#fff;border:1px solid #e6e6e8;border-radius:10px;min-height:104px;padding:.4rem;display:flex;flex-direction:column;gap:.25rem}
+  .cal .day.off{background:#fafafa;border-color:#f0f0f2}
+  .cal .day.today{border-color:#1c1c1e;box-shadow:0 0 0 2px rgba(28,28,30,.08)}
+  .cal .dnum{font-size:.78rem;font-weight:600;color:#52525b}
+  .cal .day.today .dnum{color:#1c1c1e}
+  .cal .dnum .mo{color:#a1a1aa;font-weight:500}
+  .ev{font-size:.72rem;padding:.22rem .35rem;border-radius:6px;cursor:pointer;line-height:1.25;border-left:3px solid transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ev.pending{background:#fffbeb;color:#92400e;border-left-color:#f59e0b}
+  .ev.confirmed{background:#f0fdf4;color:#15803d;border-left-color:#15803d}
+  .ev.denied,.ev.cancelled{background:#f4f4f5;color:#71717a;border-left-color:#d4d4d8;text-decoration:line-through}
+  .ev:hover{filter:brightness(.96)}
+  .more{font-size:.7rem;color:#8a8a92}
+  .legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:#6b6b70;margin-top:.9rem}
+  .legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:3px;margin-right:.35rem;vertical-align:middle}
 </style></head><body>
 
-<div id="login">
-  <h1>Admin Login</h1>
-  <p><input id="email" placeholder="Email"> <input id="pw" type="password" placeholder="Password"> <button id="loginBtn">Log in</button></p>
+<header id="topbar" hidden>
+  <div class="wrap">
+    <div class="brand">Admin<span>Booking dashboard</span></div>
+    <nav>
+      <button data-tab="calendar">Calendar</button>
+      <button data-tab="bookings">Bookings</button>
+      <button data-tab="services">Services &amp; Pricing</button>
+      <button data-tab="hours">Hours</button>
+      <button data-tab="settings">Settings</button>
+      <button id="logout">Log out</button>
+    </nav>
+  </div>
+</header>
+
+<div class="center" id="login">
+  <div class="card">
+    <h1>Admin sign in</h1>
+    <p class="sub">Staff and owner access.</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label for="pw">Password</label><input id="pw" type="password" placeholder="Password"></div>
+    <button class="btn primary" id="loginBtn" style="width:100%">Log in</button>
+    <p id="msg"></p>
+  </div>
 </div>
 
-<div id="app" hidden>
-  <nav><button data-tab="bookings">Bookings</button><button data-tab="services">Services &amp; Pricing</button><button data-tab="hours">Hours</button><button data-tab="settings">Settings</button><button id="logout">Log out</button></nav>
+<div class="wrap" id="app" hidden>
+
+  <section id="calendar">
+    <h2>Calendar</h2>
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button class="btn ghost" id="prevMonth">&larr;</button>
+        <button class="btn ghost" id="todayBtn">Today</button>
+        <button class="btn ghost" id="nextMonth">&rarr;</button>
+      </div>
+      <div class="cal-month" id="calLabel"></div>
+      <label style="display:flex;align-items:center;gap:.4rem;margin:0;font-weight:500;color:#52525b">
+        <input type="checkbox" id="showCancelled" style="width:auto"> Show cancelled
+      </label>
+    </div>
+    <div class="cal" id="calGrid"></div>
+    <div class="legend">
+      <span><i style="background:#f59e0b"></i>Pending</span>
+      <span><i style="background:#15803d"></i>Confirmed</span>
+      <span><i style="background:#d4d4d8"></i>Cancelled / denied</span>
+    </div>
+    <p class="meta" style="margin-top:.8rem">Click any appointment to open it in the bookings list.</p>
+  </section>
 
   <section id="bookings">
     <h2>Bookings</h2>
-    <label>Show: <select id="filter"><option value="upcoming">Upcoming</option><option value="pending">Pending only</option><option value="all">All</option></select></label>
+    <label style="max-width:260px">Show
+      <select id="filter" style="margin-top:.35rem">
+        <option value="upcoming">Upcoming</option>
+        <option value="pending">Pending only</option>
+        <option value="all">All</option>
+      </select>
+    </label>
     <table><thead><tr><th>When</th><th>Service</th><th>Customer</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="bkRows"></tbody></table>
   </section>
 
   <section id="services">
     <h2>Services &amp; Pricing</h2>
     <table><thead><tr><th>Name</th><th>Minutes</th><th>Buffer</th><th>Price ($)</th><th>Active</th><th>Order</th><th></th></tr></thead><tbody id="svcRows"></tbody></table>
-    <button id="addSvc">+ Add service</button>
+    <button class="btn ghost" id="addSvc">+ Add service</button>
   </section>
 
   <section id="hours">
-    <h2>Weekly Hours</h2>
-    <table><thead><tr><th>Day</th><th>Start</th><th>End</th><th></th></tr></thead><tbody id="whRows"></tbody></table>
-    <p><select id="whDay"></select> <input type="time" id="whStart" value="09:00"> <input type="time" id="whEnd" value="17:00"> <button id="addWh">Add</button></p>
-    <h2>Date Overrides (closures / special hours)</h2>
-    <table><thead><tr><th>Date</th><th>Closed?</th><th>Start</th><th>End</th><th>Note</th><th></th></tr></thead><tbody id="ovRows"></tbody></table>
-    <p><input type="date" id="ovDate"> <label><input type="checkbox" id="ovClosed"> Closed all day</label>
-       <input type="time" id="ovStart"> <input type="time" id="ovEnd"> <input id="ovNote" placeholder="Note"> <button id="addOv">Add</button></p>
+    <div class="split">
+      <div>
+        <h2>Weekly hours</h2>
+        <table><thead><tr><th>Day</th><th>Start</th><th>End</th><th></th></tr></thead><tbody id="whRows"></tbody></table>
+        <h2>Date overrides</h2>
+        <p class="sub">Close a specific day, or set different hours for one date.</p>
+        <table><thead><tr><th>Date</th><th>Closed</th><th>Start</th><th>End</th><th>Note</th><th></th></tr></thead><tbody id="ovRows"></tbody></table>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">Add hours</h2>
+        <div class="field"><label for="whDay">Day</label><select id="whDay"></select></div>
+        <div class="field"><label for="whStart">Start</label><input type="time" id="whStart" value="09:00"></div>
+        <div class="field"><label for="whEnd">End</label><input type="time" id="whEnd" value="17:00"></div>
+        <button class="btn primary" id="addWh" style="width:100%">Add weekly hours</button>
+        <h2>Add override</h2>
+        <div class="field"><label for="ovDate">Date</label><input type="date" id="ovDate"></div>
+        <div class="field"><label for="ovClosed">Type</label>
+          <label style="display:flex;align-items:center;gap:.5rem;font-weight:500;color:#3f3f46;margin:0"><input type="checkbox" id="ovClosed" style="width:auto"> Closed all day</label>
+        </div>
+        <div class="field"><label for="ovStart">Start</label><input type="time" id="ovStart"></div>
+        <div class="field"><label for="ovEnd">End</label><input type="time" id="ovEnd"></div>
+        <div class="field"><label for="ovNote">Note</label><input id="ovNote" placeholder="e.g. holiday"></div>
+        <button class="btn primary" id="addOv" style="width:100%">Add override</button>
+      </div>
+    </div>
   </section>
 
   <section id="settings">
-    <h2>Settings</h2>
-    <p><label>Business name <input id="sName"></label></p>
-    <p><label>Start times every (minutes) <input type="number" id="sInterval"></label></p>
-    <p><label>Book up to (days ahead) <input type="number" id="sMaxDays"></label></p>
-    <p><label>Minimum notice (hours) <input type="number" id="sNotice"></label></p>
-    <p><label><input type="checkbox" id="sAllow"> Customers can cancel/reschedule online</label></p>
-    <p><label>Customer changes allowed up to (hours before) <input type="number" id="sCutoff"></label></p>
-    <button id="saveSettings">Save settings</button>
+    <div class="card" style="max-width:560px">
+      <h2 style="margin-top:0">Settings</h2>
+      <div class="field"><label for="sName">Business name</label><input id="sName"></div>
+      <div class="field"><label for="sInterval">Start times every (minutes)</label><input type="number" id="sInterval"></div>
+      <div class="field"><label for="sMaxDays">Book up to (days ahead)</label><input type="number" id="sMaxDays"></div>
+      <div class="field"><label for="sNotice">Minimum notice (hours)</label><input type="number" id="sNotice"></div>
+      <div class="field"><label style="display:flex;align-items:center;gap:.5rem;font-weight:500;color:#3f3f46;margin:0"><input type="checkbox" id="sAllow" style="width:auto"> Customers can cancel or reschedule online</label></div>
+      <div class="field"><label for="sCutoff">Customer changes allowed up to (hours before)</label><input type="number" id="sCutoff"></div>
+      <button class="btn primary" id="saveSettings">Save settings</button>
+    </div>
   </section>
-  <p id="msg"></p>
+
+  <p id="msg2"></p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script>
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAY_LONG = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 let services = [];
-const ok = r => { if (r.error) { $('msg').className = 'err'; $('msg').textContent = r.error.message; return false; } $('msg').textContent = ''; return true; };
+let bookings = [];
+let cursor = new Date();          // month being viewed
+let showCancelled = false;
+
+const msg = el => (el === 'good' ? $('msg2') : $('msg2'));
+function flash(text, kind) {
+  const m = $('app').hidden ? $('msg') : $('msg2');
+  m.className = kind || '';
+  m.textContent = text;
+  if (!kind) return;
+  setTimeout(() => { if (m.textContent === text) m.className = ''; }, 4000);
+}
+const ok = r => {
+  if (r.error) { flash(r.error.message, 'err'); return false; }
+  return true;
+};
 const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---------- auth ----------
@@ -72,60 +224,143 @@ async function start() {
   if (!session) return;
   const { data: admin } = await sb.rpc('is_admin');
   if (!admin) { alert('This account is not an admin.'); await sb.auth.signOut(); return; }
-  $('login').hidden = true; $('app').hidden = false;
-  $('whDay').innerHTML = DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('');
-  await loadServices(); showTab('bookings');
+  $('login').hidden = true; $('topbar').hidden = false; $('app').hidden = false;
+  $('whDay').innerHTML = DAYS.map((d, i) => `<option value="${i}">${DAYS[i]} \u2014 ${DAY_LONG[i]}</option>`).join('');
+  await loadServices();
+  await loadBookings();
+  showTab('calendar');
 }
 function showTab(t) {
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t));
-  ({ bookings: loadBookings, services: loadServices, hours: loadHours, settings: loadSettings })[t]();
+  document.querySelectorAll('nav [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ({ calendar: renderCalendar, bookings: loadBookings, services: loadServices, hours: loadHours, settings: loadSettings })[t]();
 }
 document.querySelectorAll('nav [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
-// ---------- bookings ----------
-$('filter').onchange = loadBookings;
+// ---------- bookings data ----------
 async function loadBookings() {
   let q = sb.from('bookings').select('*, services(name)').order('start_at');
   const f = $('filter').value;
   if (f === 'upcoming') q = q.gte('start_at', new Date().toISOString()).in('status', ['pending','confirmed']);
   if (f === 'pending') q = q.eq('status', 'pending');
   const r = await q; if (!ok(r)) return;
-  $('bkRows').innerHTML = r.data.map(b => `
-    <tr class="${b.status}">
-      <td>${fmtTime(b.start_at)}</td><td>${esc(b.services?.name)}</td>
-      <td>${esc(b.customer_name)}<br><small>${esc(b.customer_email)} ${esc(b.customer_phone)}</small>${b.customer_notes ? `<br><small><i>${esc(b.customer_notes)}</i></small>` : ''}</td>
-      <td>${fmtMoney(b.price_cents)}</td><td>${b.status}</td>
-      <td>
-        ${b.status !== 'confirmed' ? `<button onclick="setStatus('${b.id}','confirmed')">Confirm</button>` : ''}
-        ${b.status === 'pending' ? `<button onclick="setStatus('${b.id}','denied')">Deny</button>` : ''}
-        ${['pending','confirmed'].includes(b.status) ? `<button onclick="setStatus('${b.id}','cancelled')">Cancel</button>` : ''}
-        <button onclick="editBooking('${b.id}')">Edit</button>
-      </td>
-    </tr>`).join('') || '<tr><td colspan="6">No bookings.</td></tr>';
+  bookings = r.data || [];
+  renderBookings();
+  renderCalendar();
 }
+
+function renderBookings(filterId) {
+  const rows = filterId ? bookings.filter(b => b.id === filterId) : bookings;
+  $('bkRows').innerHTML = rows.map(b => `
+    <tr class="${b.status}" id="bk-${b.id}">
+      <td><strong>${fmtTime(b.start_at)}</strong></td>
+      <td>${esc(b.services?.name)}</td>
+      <td><span class="who">${esc(b.customer_name)}</span>
+        ${b.customer_phone ? `<span class="meta">${esc(b.customer_phone)}</span>` : ''}
+        ${b.customer_email ? `<span class="meta">${esc(b.customer_email)}</span>` : ''}
+        ${b.customer_notes ? `<span class="meta"><i>${esc(b.customer_notes)}</i></span>` : ''}
+        ${b.admin_notes ? `<span class="meta">Note: ${esc(b.admin_notes)}</span>` : ''}</td>
+      <td>${fmtMoney(b.price_cents)}</td>
+      <td><span class="pill ${b.status}">${b.status}</span></td>
+      <td><div class="acts">
+        ${b.status === 'pending' ? `<button class="btn tiny ok" onclick="setStatus('${b.id}','confirmed')">Confirm</button>` : ''}
+        ${b.status === 'pending' ? `<button class="btn tiny no" onclick="setStatus('${b.id}','denied')">Deny</button>` : ''}
+        ${b.status === 'confirmed' ? `<button class="btn tiny no" onclick="setStatus('${b.id}','cancelled')">Cancel</button>` : ''}
+        ${b.status === 'denied' || b.status === 'cancelled' ? `<button class="btn tiny" onclick="setStatus('${b.id}','pending')">Reopen</button>` : ''}
+        <button class="btn tiny" onclick="editBooking('${b.id}')">Edit</button>
+      </div></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="meta">No bookings.</td></tr>';
+}
+
 async function setStatus(id, status) {
   const r = await sb.from('bookings').update({ status }).eq('id', id);
-  if (r.error?.message.includes('bookings_no_overlap')) r.error.message = 'Cannot do that: it would overlap another active booking.';
-  ok(r); loadBookings();
+  if (r.error?.message.includes('bookings_no_overlap')) r.error.message = 'Cannot do that \u2014 it would overlap another active booking.';
+  if (ok(r)) { flash('Booking ' + status + '.', 'good'); await loadBookings(); }
 }
+
+// ---------- calendar ----------
+$('prevMonth').onclick = () => { cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1); renderCalendar(); };
+$('nextMonth').onclick = () => { cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1); renderCalendar(); };
+$('todayBtn').onclick = () => { cursor = new Date(); renderCalendar(); };
+$('showCancelled').onchange = e => { showCancelled = e.target.checked; renderCalendar(); };
+
+// Which day (in business time) does this UTC timestamp fall on?
+function localDayKey(iso) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(iso));
+  const g = t => parts.find(p => p.type === t).value;
+  return `${g('year')}-${g('month')}-${g('day')}`;
+}
+function localTimeLabel(iso) {
+  return new Date(iso).toLocaleTimeString('en-US', { timeZone: BUSINESS_TZ, hour: 'numeric', minute: '2-digit' });
+}
+
+function renderCalendar() {
+  const y = cursor.getFullYear(), m = cursor.getMonth();
+  $('calLabel').textContent = new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const byDay = {};
+  bookings.forEach(b => {
+    if (!showCancelled && (b.status === 'denied' || b.status === 'cancelled')) return;
+    const k = localDayKey(b.start_at);
+    (byDay[k] = byDay[k] || []).push(b);
+  });
+
+  const first = new Date(y, m, 1);
+  const startPad = first.getDay();
+  const gridStart = new Date(y, m, 1 - startPad);
+  const todayKey = localDayKey(new Date().toISOString());
+
+  let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => `<div class="dow">${d}</div>`).join('');
+
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const inMonth = d.getMonth() === m;
+    const dayBookings = (byDay[key] || []).sort((a, b) => a.start_at.localeCompare(b.start_at));
+    const shown = dayBookings.slice(0, 3);
+    const extra = dayBookings.length - shown.length;
+
+    html += `<div class="day${inMonth ? '' : ' off'}${key === todayKey ? ' today' : ''}">
+      <div class="dnum">${d.getDate()}${d.getDate() === 1 || i === 0 ? ` <span class="mo">${d.toLocaleDateString('en-US', { month: 'short' })}</span>` : ''}</div>
+      ${shown.map(b => `<div class="ev ${b.status}" title="${esc(b.customer_name)} \u2014 ${esc(b.services?.name)}" onclick="openBooking('${b.id}')">${localTimeLabel(b.start_at)} ${esc(b.customer_name)}</div>`).join('')}
+      ${extra > 0 ? `<div class="more">+${extra} more</div>` : ''}
+    </div>`;
+  }
+  $('calGrid').innerHTML = html;
+}
+
+function openBooking(id) {
+  showTab('bookings');
+  $('filter').value = 'all';
+  sb.from('bookings').select('*, services(name)').order('start_at').then(r => {
+    if (!r.error) { bookings = r.data || []; renderBookings(id); }
+    const row = document.getElementById('bk-' + id);
+    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.style.outline = '2px solid #1c1c1e'; setTimeout(() => row.style.outline = '', 2000); }
+  });
+}
+
+// ---------- edit booking ----------
 async function editBooking(id) {
-  const { data: b } = await sb.from('bookings').select('*').eq('id', id).single();
+  const b = bookings.find(x => x.id === id);
+  if (!b) return;
   const local = new Date(b.start_at).toLocaleString('sv-SE', { timeZone: BUSINESS_TZ }).slice(0, 16);
-  const when = prompt('Start time (YYYY-MM-DD HH:MM, Memphis time):', local); if (when === null) return;
+  const when = prompt('Start time (YYYY-MM-DD HH:MM, business time):', local); if (when === null) return;
   const price = prompt('Price in dollars:', (b.price_cents / 100).toFixed(2)); if (price === null) return;
-  const notes = prompt('Admin notes:', b.admin_notes ?? ''); if (notes === null) return;
   const svcList = services.map((s, i) => `${i + 1}. ${s.name}`).join('\n');
   const cur = services.findIndex(s => s.id === b.service_id) + 1;
   const pick = prompt('Service number:\n' + svcList, cur); if (pick === null) return;
-  const svc = services[parseInt(pick) - 1] ?? services[cur - 1];
-  const startIso = chicagoToISO(when);
+  const svc = services[parseInt(pick) - 1] || services[cur - 1];
+  const notes = prompt('Admin notes:', b.admin_notes ?? ''); if (notes === null) return;
+
   const r = await sb.from('bookings').update({
-    start_at: startIso, price_cents: Math.round(parseFloat(price) * 100), admin_notes: notes, service_id: svc.id
+    start_at: localToISO(when), price_cents: Math.round(parseFloat(price) * 100), admin_notes: notes || null, service_id: svc.id
   }).eq('id', id);
   if (r.error?.message.includes('bookings_no_overlap')) r.error.message = 'That time overlaps another active booking.';
-  ok(r); loadBookings();
+  if (ok(r)) { flash('Booking updated.', 'good'); await loadBookings(); }
 }
-function chicagoToISO(str) {
+
+// Convert a business-local "YYYY-MM-DD HH:MM" into a UTC timestamp (DST-safe).
+function localToISO(str) {
   const [d, t] = str.trim().split(/[ T]/); const [y, m, day] = d.split('-').map(Number); const [h, mi] = t.split(':').map(Number);
   let guess = Date.UTC(y, m - 1, day, h, mi);
   for (let i = 0; i < 2; i++) {
@@ -139,46 +374,54 @@ function chicagoToISO(str) {
 // ---------- services ----------
 async function loadServices() {
   const r = await sb.from('services').select('*').order('sort_order'); if (!ok(r)) return;
-  services = r.data;
+  services = r.data || [];
   $('svcRows').innerHTML = services.map(s => `
     <tr data-id="${s.id}">
       <td><input value="${esc(s.name)}" data-f="name"></td>
-      <td><input type="number" value="${s.duration_minutes}" data-f="duration_minutes" style="width:5em"></td>
-      <td><input type="number" value="${s.buffer_minutes}" data-f="buffer_minutes" style="width:5em"></td>
-      <td><input type="number" step="0.01" value="${(s.price_cents / 100).toFixed(2)}" data-f="price" style="width:6em"></td>
-      <td><input type="checkbox" ${s.active ? 'checked' : ''} data-f="active"></td>
-      <td><input type="number" value="${s.sort_order}" data-f="sort_order" style="width:4em"></td>
-      <td><button onclick="saveSvc(this)">Save</button> <button onclick="delSvc('${s.id}')">Delete</button></td>
-    </tr>`).join('');
+      <td><input type="number" value="${s.duration_minutes}" data-f="duration_minutes"></td>
+      <td><input type="number" value="${s.buffer_minutes}" data-f="buffer_minutes"></td>
+      <td><input type="number" step="0.01" value="${(s.price_cents / 100).toFixed(2)}" data-f="price"></td>
+      <td><input type="checkbox" ${s.active ? 'checked' : ''} data-f="active" style="width:auto"></td>
+      <td><input type="number" value="${s.sort_order}" data-f="sort_order"></td>
+      <td><div class="acts"><button class="btn tiny ok" onclick="saveSvc(this)">Save</button><button class="btn tiny no" onclick="delSvc('${s.id}')">Delete</button></div></td>
+    </tr>`).join('') || '<tr><td colspan="7" class="meta">No services yet.</td></tr>';
 }
 async function saveSvc(btn) {
   const tr = btn.closest('tr'); const v = f => tr.querySelector(`[data-f="${f}"]`);
-  ok(await sb.from('services').update({
+  const r = await sb.from('services').update({
     name: v('name').value, duration_minutes: +v('duration_minutes').value, buffer_minutes: +v('buffer_minutes').value,
     price_cents: Math.round(parseFloat(v('price').value) * 100), active: v('active').checked, sort_order: +v('sort_order').value
-  }).eq('id', tr.dataset.id)) && loadServices();
+  }).eq('id', tr.dataset.id);
+  if (ok(r)) { flash('Service saved.', 'good'); loadServices(); }
 }
 async function delSvc(id) {
-  if (!confirm('Delete service? (If it has bookings, uncheck Active instead.)')) return;
-  ok(await sb.from('services').delete().eq('id', id)); loadServices();
+  if (!confirm('Delete this service? If it already has bookings, untick Active instead.')) return;
+  const r = await sb.from('services').delete().eq('id', id);
+  if (ok(r)) { flash('Service deleted.', 'good'); loadServices(); }
 }
-$('addSvc').onclick = async () => { ok(await sb.from('services').insert({ name: 'New service', duration_minutes: 60, price_cents: 0 })); loadServices(); };
+$('addSvc').onclick = async () => {
+  const r = await sb.from('services').insert({ name: 'New service', duration_minutes: 60, price_cents: 0 });
+  if (ok(r)) { flash('Service added \u2014 edit the fields and save.', 'good'); loadServices(); }
+};
 
 // ---------- hours ----------
 async function loadHours() {
   const wh = await sb.from('weekly_hours').select('*').order('day_of_week').order('start_time');
   const ov = await sb.from('date_overrides').select('*').gte('override_date', new Date().toISOString().slice(0, 10)).order('override_date');
   if (!ok(wh) || !ok(ov)) return;
-  $('whRows').innerHTML = wh.data.map(h => `<tr><td>${DAYS[h.day_of_week]}</td><td>${h.start_time.slice(0,5)}</td><td>${h.end_time.slice(0,5)}</td><td><button onclick="del('weekly_hours','${h.id}')">Remove</button></td></tr>`).join('');
-  $('ovRows').innerHTML = ov.data.map(o => `<tr><td>${o.override_date}</td><td>${o.is_closed ? 'Yes' : ''}</td><td>${o.start_time?.slice(0,5) ?? ''}</td><td>${o.end_time?.slice(0,5) ?? ''}</td><td>${esc(o.note)}</td><td><button onclick="del('date_overrides','${o.id}')">Remove</button></td></tr>`).join('');
+  $('whRows').innerHTML = wh.data.map(h => `<tr><td>${DAY_LONG[h.day_of_week]}</td><td>${h.start_time.slice(0,5)}</td><td>${h.end_time.slice(0,5)}</td><td><button class="btn tiny no" onclick="del('weekly_hours','${h.id}')">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="meta">No hours set \u2014 nobody can book yet.</td></tr>';
+  $('ovRows').innerHTML = ov.data.map(o => `<tr><td>${o.override_date}</td><td>${o.is_closed ? 'Yes' : '\u2014'}</td><td>${o.start_time?.slice(0,5) ?? ''}</td><td>${o.end_time?.slice(0,5) ?? ''}</td><td>${esc(o.note)}</td><td><button class="btn tiny no" onclick="del('date_overrides','${o.id}')">Remove</button></td></tr>`).join('') || '<tr><td colspan="6" class="meta">No overrides.</td></tr>';
 }
-async function del(table, id) { ok(await sb.from(table).delete().eq('id', id)); loadHours(); }
-$('addWh').onclick = async () => { ok(await sb.from('weekly_hours').insert({ day_of_week: +$('whDay').value, start_time: $('whStart').value, end_time: $('whEnd').value })); loadHours(); };
+async function del(table, id) { const r = await sb.from(table).delete().eq('id', id); if (ok(r)) { flash('Removed.', 'good'); loadHours(); } }
+$('addWh').onclick = async () => {
+  const r = await sb.from('weekly_hours').insert({ day_of_week: +$('whDay').value, start_time: $('whStart').value, end_time: $('whEnd').value });
+  if (ok(r)) { flash('Hours added.', 'good'); loadHours(); }
+};
 $('addOv').onclick = async () => {
   const closed = $('ovClosed').checked;
-  ok(await sb.from('date_overrides').insert({ override_date: $('ovDate').value, is_closed: closed,
-    start_time: closed ? null : $('ovStart').value || null, end_time: closed ? null : $('ovEnd').value || null, note: $('ovNote').value || null }));
-  loadHours();
+  const r = await sb.from('date_overrides').insert({ override_date: $('ovDate').value, is_closed: closed,
+    start_time: closed ? null : ($('ovStart').value || null), end_time: closed ? null : ($('ovEnd').value || null), note: $('ovNote').value || null });
+  if (ok(r)) { flash('Override added.', 'good'); loadHours(); }
 };
 
 // ---------- settings ----------
@@ -189,11 +432,12 @@ async function loadSettings() {
   $('sNotice').value = s.min_notice_hours; $('sAllow').checked = s.allow_customer_changes; $('sCutoff').value = s.customer_change_cutoff_hours;
 }
 $('saveSettings').onclick = async () => {
-  if (ok(await sb.from('settings').update({
+  const r = await sb.from('settings').update({
     business_name: $('sName').value, slot_interval_minutes: +$('sInterval').value, max_days_ahead: +$('sMaxDays').value,
     min_notice_hours: +$('sNotice').value, allow_customer_changes: $('sAllow').checked,
     customer_change_cutoff_hours: +$('sCutoff').value, updated_at: new Date().toISOString()
-  }).eq('id', 1))) { $('msg').className = ''; $('msg').textContent = 'Saved.'; }
+  }).eq('id', 1);
+  if (ok(r)) flash('Settings saved.', 'good');
 };
 
 start();
