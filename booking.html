@@ -24,8 +24,10 @@
   .slot:hover{border-color:#1c1c1e;background:#fafafa}
   .slot.sel{background:#1c1c1e;color:#fff;border-color:#1c1c1e;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .hint{color:#71717a;font-size:.9rem;margin:0}
-  .note{margin:0 0 1.15rem;padding:.9rem 1.1rem;border-radius:10px;font-size:.95rem;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
-  .note strong{display:block;margin-bottom:.15rem}
+  .note{margin-top:.2rem;padding:1rem 1.1rem;border-radius:10px;font-size:.95rem;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+  .note strong{display:block;margin-bottom:.2rem}
+  .note a{color:inherit;font-weight:700}
+  .note.call{background:#fef2f2;color:#991b1b;border-color:#fecaca}
   .btn{width:100%;padding:.95rem 1.25rem;font-size:1rem;font-weight:600;font-family:inherit;color:#fff;background:#1c1c1e;border:0;border-radius:10px;cursor:pointer;transition:background .15s,transform .1s}
   .btn:hover{background:#000}
   .btn:active{transform:scale(.99)}
@@ -72,6 +74,9 @@
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 let openDays = [1,2,3,4,5];
 let businessName = 'this business';
+let maxDaysAhead = 30;
+let minNoticeHours = 8;
+let phone = '';
 let chosen = null;
 let services = [];
 
@@ -105,16 +110,37 @@ function openDaysText() {
   if (names.length === 1) return names[0];
   return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
+function todayISO(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offsetDays || 0));
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function callBox(extra) {
+  const box = document.createElement('div');
+  box.className = 'note call';
+  box.innerHTML = `<strong>Not much available online right now</strong>${extra}<br>Please give ${businessName} a call${phone ? ` on <a href="tel:${phone}">${phone}</a>` : ''} and we'll find a time for you.`;
+  $('slots').appendChild(box);
+}
+</script>
+<script>
+function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 
 async function loadSettings() {
   try {
-    const { data } = await sb.from('settings').select('business_name').eq('id', 1).single();
-    if (data && data.business_name) businessName = data.business_name;
+    const { data } = await sb.from('settings').select('business_name, max_days_ahead, min_notice_hours').eq('id', 1).single();
+    if (data) {
+      if (data.business_name) businessName = data.business_name;
+      if (data.max_days_ahead) maxDaysAhead = data.max_days_ahead;
+      if (data.min_notice_hours != null) minNoticeHours = data.min_notice_hours;
+    }
   } catch (e) {}
   try {
     const { data } = await sb.from('weekly_hours').select('day_of_week');
     if (data && data.length) openDays = [...new Set(data.map(r => r.day_of_week))].sort();
   } catch (e) {}
+  // Show the whole span the business takes bookings over, plus future months as a guide.
+  $('date').min = todayISO(0);
+  $('date').max = todayISO(maxDaysAhead + 90);
 }
 
 async function loadServices() {
@@ -135,6 +161,12 @@ async function loadServices() {
   loadSlots();
 }
 
+function daysUntil(p) {
+  const t = new Date();
+  const a = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((p.js - a) / 86400000);
+}
+
 async function loadSlots() {
   chosen = null;
   $('slots').innerHTML = '';
@@ -143,13 +175,30 @@ async function loadSlots() {
   hint.textContent = 'Choose a date to see open times.';
 
   const p = pickedDate();
-  if (!p || !$('service').value) {
-    if (p && !openDays.includes(p.dow)) { hint.style.display = 'none'; closedNote(p); }
+  if (!p) return;
+
+  // Future months stay visible as a guide, but are marked clearly unavailable.
+  const away = daysUntil(p);
+  if (away > maxDaysAhead) {
+    hint.style.display = 'none';
+    const box = document.createElement('div');
+    box.className = 'note';
+    const weeks = Math.round(away / 7);
+    box.innerHTML = `<strong>${dayLabel(p)} is not open for online booking yet</strong>We only take online bookings up to ${maxDaysAhead} days ahead, so this date is about ${weeks} week${weeks === 1 ? '' : 's'} too far out.${phone ? ` Please check back closer to the date, or call <a href="tel:${phone}">${phone}</a>.` : ' Please check back closer to the date.'}`;
+    $('slots').appendChild(box);
     return;
   }
 
-  // Closed day: say so plainly instead of leaving an empty box.
-  if (!openDays.includes(p.dow)) { hint.style.display = 'none'; closedNote(p); return; }
+  if (!openDays.includes(p.dow)) {
+    hint.style.display = 'none';
+    const box = document.createElement('div');
+    box.className = 'note';
+    box.innerHTML = `<strong>${businessName} is closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`;
+    $('slots').appendChild(box);
+    return;
+  }
+
+  if (!$('service').value) return;
 
   hint.textContent = 'Loading times\u2026';
   const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: p.iso });
@@ -157,10 +206,13 @@ async function loadSlots() {
 
   if (!data.length) {
     hint.style.display = 'none';
-    const box = document.createElement('div');
-    box.className = 'note';
-    box.innerHTML = `<strong>No times left on ${dayLabel(p)}</strong>Every slot that day is either booked or too close to now. Please try another date.`;
-    $('slots').appendChild(box);
+    // Inside the minimum-notice window, nothing can be booked yet that close to now.
+    const tooSoon = away <= 0 && new Date().getHours() + minNoticeHours >= 24;
+    if (tooSoon) {
+      callBox(`We need at least ${minNoticeHours} hours' notice, so today has already closed for online booking.`);
+    } else {
+      callBox(`Every online time on ${dayLabel(p)} is already taken.`);
+    }
     return;
   }
 
@@ -179,36 +231,28 @@ async function loadSlots() {
   });
 }
 
-function closedNote(p) {
-  const box = document.createElement('div');
-  box.className = 'note';
-  box.innerHTML = `<strong>${businessName} is closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`;
-  $('slots').appendChild(box);
-}
-
 $('book').onclick = async () => {
   if (!$('name').value.trim()) return showErr('Please enter your name.');
-  const phone = $('phone').value.trim();
-  if (!phone) return showErr('Please enter your mobile number so we can confirm your booking.');
-  if (phone.replace(/\D/g, '').length < 10) return showErr('That mobile number looks too short. Please check it and try again.');
+  const entered = $('phone').value.trim();
+  if (!entered) return showErr('Please enter your mobile number so we can confirm your booking.');
+  if (entered.replace(/\D/g, '').length < 10) return showErr('That mobile number looks too short. Please check it and try again.');
   if (!chosen) return showErr('Please pick a time before requesting your booking.');
 
   const btn = $('book');
   btn.disabled = true; btn.textContent = 'Sending\u2026';
   const { data, error } = await sb.rpc('create_booking', {
     p_service_id: $('service').value, p_start_at: chosen,
-    p_name: $('name').value, p_email: null, p_phone: phone, p_notes: $('notes').value || null
+    p_name: $('name').value, p_email: null, p_phone: entered, p_notes: $('notes').value || null
   });
   btn.disabled = false; btn.textContent = 'Request booking';
   if (error) { showErr(friendly(error)); return loadSlots(); }
   const link = location.href.replace(/booking\.html.*$/, 'manage.html?token=' + data[0].manage_token);
   $('msg').className = 'ok';
-  $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${phone}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
+  $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
   $('name').value = $('phone').value = $('notes').value = '';
   loadSlots();
 };
 
-function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 $('service').onchange = loadSlots;
 $('date').onchange = loadSlots;
 (async () => { await loadSettings(); await loadServices(); })();
