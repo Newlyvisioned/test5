@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="format-detection" content="telephone=yes">
 <title>My Booking</title>
 <style>
   *{box-sizing:border-box}
@@ -21,8 +22,8 @@
   .line:last-child{border-bottom:0}
   .line span:first-child{color:#6b6b70}
   .line span:last-child{font-weight:600;text-align:right}
-  .slots{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.2rem}
-  .slot{padding:.6rem 1rem;font-size:.95rem;font-weight:500;font-family:inherit;background:#fff;color:#1c1c1e;border:1px solid #d4d4d8;border-radius:999px;cursor:pointer;transition:all .15s}
+  .slots{display:block;margin-top:.2rem}
+  .slot{padding:.6rem 1rem;font-size:.95rem;font-weight:500;font-family:inherit;background:#fff;color:#1c1c1e;border:1px solid #d4d4d8;border-radius:999px;cursor:pointer;transition:all .15s;display:inline-block;margin:0 .5rem .5rem 0}
   .slot:hover{border-color:#1c1c1e;background:#fafafa}
   .slot.sel{background:#1c1c1e;color:#fff;border-color:#1c1c1e}
   .hint{color:#71717a;font-size:.9rem;margin:0}
@@ -33,7 +34,13 @@
   #msg{margin-top:1.25rem;padding:1rem 1.1rem;border-radius:10px;font-size:.95rem;display:none}
   #msg.err{display:block;background:#fef2f2;color:#b42318;border:1px solid #fecaca}
   #msg.ok{display:block;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
-  .note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:.85rem 1rem;border-radius:10px;font-size:.9rem;margin-top:.6rem}
+  .note{margin-top:.6rem;padding:.85rem 1rem;border-radius:10px;font-size:.9rem;background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+  .note strong{display:block;margin-bottom:.2rem}
+  .callbox{margin-top:.6rem;padding:1rem;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155}
+  .callbox .lead{display:block;font-weight:700;margin-bottom:.35rem}
+  .callbox .num{display:block;text-align:center;font-size:1.05rem;font-weight:700;letter-spacing:.02em;margin:.6rem 0}
+  .callbtn{display:block;text-align:center;padding:.85rem 1rem;background:#334155;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:1rem;line-height:1.3}
+  .callbtn:hover,.callbtn:active{background:#1e293b;color:#fff}
   .state{display:inline-block;padding:.25rem .7rem;border-radius:999px;font-size:.8rem;font-weight:600}
   .state.pending{background:#fffbeb;color:#92400e}
   .state.confirmed{background:#f0fdf4;color:#15803d}
@@ -51,6 +58,7 @@
     <div class="card">
       <label for="date">Pick a new date</label>
       <input type="date" id="date">
+      <p class="hint" id="dateHint" style="margin-top:.4rem"></p>
       <div class="slots" id="slots"></div>
       <div id="slotNote"></div>
     </div>
@@ -68,15 +76,16 @@
 <script>
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const token = new URLSearchParams(location.search).get('token');
+const PHONE_DISPLAY = '(901) 555-0123';
+const PHONE_DIAL    = '+19015550123';
 let booking;
-let services = [];
-let chosen = null;
 let openDays = null;
+let maxDaysAhead = 30;
+let minNoticeHours = 8;
 
 function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 function showOk(m) { $('msg').className = 'ok'; $('msg').textContent = m; }
 
-// Turn anything the database says into plain English.
 function friendly(e) {
   const raw = ((e && (e.message || e.error_description || e.details)) || '').toString();
   const m = raw.toLowerCase();
@@ -94,8 +103,7 @@ function pickedDate() {
   const v = $('date').value;
   if (!v) return null;
   const [y,m,d] = v.split('-').map(Number);
-  const js = new Date(y, m-1, d);
-  return { js, dow: js.getDay(), iso: v };
+  return { js: new Date(y, m-1, d), dow: new Date(y, m-1, d).getDay(), iso: v };
 }
 function dayLabel(p) { return DAY_NAMES[p.dow] + ', ' + p.js.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); }
 function openDaysText() {
@@ -104,17 +112,61 @@ function openDaysText() {
   if (names.length === 1) return names[0];
   return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
-function noteBox(html) { $('slotNote').innerHTML = `<div class="note">${html}</div>`; }
-
+function todayISO(offsetDays) {
+  const d = new Date();
+  d.setDate(d.getDate() + (offsetDays || 0));
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function daysAhead(p) {
+  const n = new Date();
+  const today  = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  const target = Date.UTC(p.js.getFullYear(), p.js.getMonth(), p.js.getDate());
+  return Math.round((target - today) / 86400000);
+}
+function callPanel(why) {
+  const box = document.createElement('div');
+  box.className = 'callbox';
+  const a = document.createElement('span'); a.className = 'lead'; a.textContent = 'Prefer to move it by phone?';
+  const b = document.createElement('span'); b.className = 'why'; b.textContent = why;
+  const num = document.createElement('span'); num.className = 'num'; num.textContent = PHONE_DISPLAY;
+  const link = document.createElement('a');
+  link.className = 'callbtn'; link.href = 'tel:' + PHONE_DIAL;
+  link.setAttribute('role','button'); link.textContent = 'Call ' + PHONE_DISPLAY;
+  box.appendChild(a); box.appendChild(b); box.appendChild(num); box.appendChild(link);
+  $('slotNote').appendChild(box);
+}
+function noteBox(html) {
+  const box = document.createElement('div');
+  box.className = 'note';
+  box.innerHTML = html;
+  $('slotNote').appendChild(box);
+}
+function noteWithCall(html, why) {
+  noteBox(html);
+  callPanel(why);
+}
+</script>
+<script>
 async function load() {
   if (!token) {
     $('info').innerHTML = `<div class="card"><strong>This link is incomplete.</strong><p class="hint">Open the full link from your booking confirmation, or enter your details on the booking page to make a new one.</p></div>`;
     return;
   }
   try {
+    const { data } = await sb.from('settings').select('max_days_ahead, min_notice_hours').eq('id', 1).single();
+    if (data) {
+      if (data.max_days_ahead) maxDaysAhead = data.max_days_ahead;
+      if (data.min_notice_hours != null) minNoticeHours = data.min_notice_hours;
+    }
+  } catch (e) {}
+  try {
     const { data } = await sb.from('weekly_hours').select('day_of_week');
     if (data && data.length) openDays = [...new Set(data.map(r => r.day_of_week))].sort();
   } catch (e) {}
+  $('date').min = todayISO(0);
+  $('date').max = todayISO(maxDaysAhead + 90);
+  const dh = $('dateHint');
+  if (dh) dh.textContent = 'You can move your booking up to ' + maxDaysAhead + ' days ahead.';
 
   const { data, error } = await sb.rpc('get_booking_by_token', { p_token: token });
   if (error) { $('info').innerHTML = `<div class="card"><strong>We could not load your booking.</strong><p class="hint">${friendly(error)}</p></div>`; return; }
@@ -144,21 +196,38 @@ $('cancel').onclick = async () => {
 };
 
 $('date').onchange = async () => {
-  chosen = null;
   $('slots').innerHTML = '';
   $('slotNote').innerHTML = '';
   const p = pickedDate();
   if (!p || !booking) return;
 
+  // Same order as the booking page: judge the date before asking the database,
+  // so a date outside the window is never blamed on the day being full.
+  const away = daysAhead(p);
+
+  if (away < 0) {
+    noteWithCall(`<strong>That date has already passed</strong>${dayLabel(p)} is in the past. Please pick today or a later date.`, 'Or call and we will sort something out.');
+    return;
+  }
+  if (away > maxDaysAhead) {
+    const weeks = Math.round(away / 7);
+    const when = away > 60 ? ('about ' + Math.round(away / 30) + ' months') : ('about ' + weeks + ' week' + (weeks === 1 ? '' : 's'));
+    noteWithCall(`<strong>${dayLabel(p)} is not open for online booking yet</strong>That date is ${when} away, and bookings only open up to ${maxDaysAhead} days ahead.`, 'We can often still fit you in around it.');
+    return;
+  }
   if (openDays && !openDays.includes(p.dow)) {
-    noteBox(`<strong>We're closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`);
+    noteWithCall(`<strong>We're closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`, 'If you need that day in particular, ask us.');
     return;
   }
 
   const { data, error } = await sb.rpc('get_available_slots', { p_service_id: booking.service_id, p_date: p.iso, p_exclude_booking: booking.id });
   if (error) { noteBox(friendly(error)); return; }
   if (!data.length) {
-    noteBox(`<strong>No times left on ${dayLabel(p)}</strong>Every slot that day is either booked or too close to now. Try another date.`);
+    if (away === 0 && new Date().getHours() + minNoticeHours >= 24) {
+      noteWithCall(`<strong>Nothing left today</strong>We need at least ${minNoticeHours} hours' notice, so today has closed for online changes.`, 'Give us a call and we will move it.');
+    } else {
+      noteWithCall(`<strong>No times left on ${dayLabel(p)}</strong>Every other slot that day is already taken. Try another date.`, 'Or call and we will find one.');
+    }
     return;
   }
 
@@ -170,7 +239,7 @@ $('date').onchange = async () => {
     b.textContent = new Date(s.slot_start).toLocaleTimeString('en-US', { timeZone: BUSINESS_TZ, hour: 'numeric', minute: '2-digit' });
     b.onclick = async () => {
       if (!confirm('Move your booking to ' + fmtTime(s.slot_start) + '?')) return;
-      [...$('slots').children].forEach(x => x.classList.remove('sel'));
+      [...$('slots').querySelectorAll('.slot')].forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
       const { error } = await sb.rpc('customer_reschedule_booking', { p_token: token, p_new_start: s.slot_start });
       if (error) { showErr(friendly(error)); return; }
@@ -182,7 +251,6 @@ $('date').onchange = async () => {
   });
 };
 
-setTimeout(() => { if (!booking) load(); }, 50);
 load();
 </script>
 </body>
