@@ -32,17 +32,21 @@
   .navbtn:disabled{color:#d4d4d8;cursor:default}
   .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem}
   .dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;text-align:center;padding-bottom:.2rem}
-  .day{aspect-ratio:1/1;border:1px solid transparent;border-radius:9px;background:#fafafa;color:#a1a1aa;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;transition:all .12s;padding:0}
+  .day{aspect-ratio:1/1;border:1px solid transparent;border-radius:9px;background:#fafafa;color:#c4c4c8;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;transition:all .12s;padding:0}
   .day .n{line-height:1}
-  .day .sub{font-size:.6rem;font-weight:600;letter-spacing:.01em;line-height:1}
+  .day .sub{font-size:.58rem;font-weight:600;letter-spacing:.01em;line-height:1;min-height:.58rem}
+  /* Available: full black text, white card, clear border */
   .day.open{background:#fff;border-color:#d4d4d8;color:#1c1c1e;cursor:pointer}
   .day.open:hover{border-color:#1c1c1e;background:#f4f4f5}
   .day.open .sub{color:#15803d}
   .day.open.few .sub{color:#b45309}
+  /* Full: still visibly a real day, just greyed, never as faint as unavailable */
+  .day.full{background:#fff;border-color:#e6e6e8;color:#a1a1aa;cursor:not-allowed}
+  .day.full .sub{color:#a1a1aa}
   .day.sel{background:#1c1c1e;border-color:#1c1c1e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .day.sel .sub{color:#d4d4d8}
   .day.today{outline:2px solid rgba(28,28,30,.25);outline-offset:-2px}
-  .day.faded{opacity:.35}
+  .day.faded{opacity:.45}
   .cal-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.7rem;flex-wrap:wrap}
   .key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.75rem;color:#71717a}
   .key i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.3rem;vertical-align:middle}
@@ -97,9 +101,10 @@
       <div class="cal-grid" id="calGrid"></div>
       <div class="cal-foot">
         <div class="key">
-          <span><i style="background:#15803d"></i>Open</span>
+          <span><i style="background:#1c1c1e"></i>Available</span>
           <span><i style="background:#b45309"></i>Few left</span>
-          <span><i style="background:#d4d4d8"></i>Unavailable</span>
+          <span><i style="background:#a1a1aa"></i>Full</span>
+          <span><i style="background:#e6e6e8"></i>Closed or too far out</span>
         </div>
         <span class="hint" id="dateHint"></span>
       </div>
@@ -108,7 +113,7 @@
 
   <div class="field">
     <label>Available times</label>
-    <p class="hint" id="slotHint">Choose a date to see open times.</p>
+    <p class="hint" id="slotHint">Choose an available day above to see times.</p>
     <div class="slots" id="slots"></div>
   </div>
 
@@ -134,9 +139,9 @@ const PHONE_DISPLAY = '(901) 555-0123';
 const PHONE_DIAL    = '+19015550123';
 let chosen = null;
 let services = [];
-let selected = null;          // { iso, js }
-let viewMonth = new Date();   // first of the month being shown
-let slotCounts = {};          // iso -> open slot count
+let selected = null;
+let viewMonth = new Date();
+let slotCounts = {};
 let counting = false;
 
 function friendly(e) {
@@ -155,24 +160,14 @@ function friendly(e) {
   return 'We could not save your booking. Please try again in a moment.';
 }
 
-function isoOf(d) {
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-function todayISO(offsetDays) {
-  const d = new Date();
-  d.setDate(d.getDate() + (offsetDays || 0));
-  return isoOf(d);
-}
-function dateFromISO(iso) {
-  const [y,m,d] = iso.split('-').map(Number);
-  return new Date(y, m-1, d);
-}
+function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function todayISO(offsetDays) { const d = new Date(); d.setDate(d.getDate() + (offsetDays || 0)); return isoOf(d); }
+function dateFromISO(iso) { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); }
 function daysAhead(iso) {
   const n = new Date();
   const today  = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
   const t = dateFromISO(iso);
-  const target = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
-  return Math.round((target - today) / 86400000);
+  return Math.round((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - today) / 86400000);
 }
 function dayLabel(iso) {
   const d = dateFromISO(iso);
@@ -213,6 +208,18 @@ function callFallback(why) {
 function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 
 // ---------- calendar ----------
+// A day's state, decided in one place so the grid and the legend can never disagree.
+function dayState(iso) {
+  const d = dateFromISO(iso);
+  const away = daysAhead(iso);
+  if (away < 0) return 'past';
+  if (away > maxDaysAhead) return 'far';
+  if (!openDays.includes(d.getDay())) return 'shut';
+  const c = slotCounts[iso];
+  if (typeof c === 'number') return c === 0 ? 'full' : (c <= 3 ? 'few' : 'open');
+  return 'open';   // counts still loading \u2014 treat as available until we know otherwise
+}
+
 function renderCalendar() {
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
   $('calTitle').innerHTML = MONTHS[m] + ' ' + y + '<span>Pick an available day</span>';
@@ -220,8 +227,6 @@ function renderCalendar() {
   const first = new Date(y, m, 1);
   const gridStart = new Date(y, m, 1 - first.getDay());
   const todayKey = todayISO(0);
-  const opening = viewMonth.getFullYear() > new Date().getFullYear() ||
-                  (viewMonth.getFullYear() === new Date().getFullYear() && viewMonth.getMonth() > new Date().getMonth());
 
   let html = DOW_SHORT.map(d => `<div class="dow">${d}</div>`).join('');
 
@@ -229,38 +234,32 @@ function renderCalendar() {
     const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
     const iso = isoOf(d);
     const inMonth = d.getMonth() === m;
-    const away = daysAhead(iso);
-    const isOpenDay = openDays.includes(d.getDay());
-    const bookable = away >= 0 && away <= maxDaysAhead && isOpenDay;
-    const count = slotCounts[iso];
-    const hasCount = typeof count === 'number';
-    const usable = bookable && (!hasCount || count > 0);
+    const state = dayState(iso);
+    const clickable = state === 'open' || state === 'few';
 
     let sub = '';
-    if (bookable) {
-      if (!hasCount) sub = counting ? '&#8230;' : '';
-      else if (count === 0) sub = 'full';
-      else sub = count + ' open';
-    }
+    if (state === 'full') sub = 'full';
+    else if (state === 'few') sub = 'few left';
+    else if (state === 'open' && typeof slotCounts[iso] === 'number') sub = slotCounts[iso] + ' open';
+    else if (state === 'open' && counting) sub = '\u00b7\u00b7\u00b7';
 
     const cls = ['day'];
     if (!inMonth) cls.push('faded');
-    if (usable) cls.push('open');
-    if (usable && hasCount && count <= 3) cls.push('few');
+    if (clickable) cls.push('open');
+    if (state === 'few') cls.push('few');
+    if (state === 'full') cls.push('full');
     if (selected === iso) cls.push('sel');
     if (iso === todayKey) cls.push('today');
 
-    html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}"${usable ? '' : ' disabled'} title="${dayLabel(iso)}">
-      <span class="n">${d.getDate()}</span>${sub ? `<span class="sub">${sub}</span>` : ''}
+    html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}"${clickable ? '' : ' disabled'} title="${dayLabel(iso)}">
+      <span class="n">${d.getDate()}</span>${sub ? `<span class="sub">${sub}</span>` : '<span class="sub"></span>'}
     </button>`;
   }
   $('calGrid').innerHTML = html;
-  $('calPrev').disabled = false;
-  $('calNext').disabled = opening && (m === 11) === false ? false : false;
 }
 
-// Ask how many times each bookable day has. Runs one day at a time so the
-// calendar appears immediately rather than waiting on a month of requests.
+// Ask how many times each bookable day has, one day at a time so the grid
+// appears immediately rather than waiting on a whole month of requests.
 async function countSlotsForVisibleMonth() {
   if (!$('service').value) return;
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
@@ -274,8 +273,9 @@ async function countSlotsForVisibleMonth() {
     days.push(iso);
   }
   counting = true;
+  renderCalendar();
   for (const iso of days) {
-    const { data } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: iso, p_exclude_booking: excludeId() });
+    const { data } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: iso });
     slotCounts[iso] = (data || []).length;
     renderCalendar();
   }
@@ -283,22 +283,15 @@ async function countSlotsForVisibleMonth() {
   renderCalendar();
 }
 
-let excludeBookingId = null;
-function excludeId() { return excludeBookingId; }
-
 $('calGrid').addEventListener('click', e => {
   const btn = e.target.closest('.day');
   if (!btn || btn.disabled) return;
   selectDate(btn.dataset.iso);
 });
-$('calPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); renderCalendar(); countSlotsForVisibleMonth(); };
-$('calNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); renderCalendar(); countSlotsForVisibleMonth(); };
+$('calPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); slotCounts = {}; renderCalendar(); countSlotsForVisibleMonth(); };
+$('calNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); slotCounts = {}; renderCalendar(); countSlotsForVisibleMonth(); };
 
-function selectDate(iso) {
-  selected = iso;
-  renderCalendar();
-  loadSlots();
-}
+function selectDate(iso) { selected = iso; renderCalendar(); loadSlots(); }
 </script>
 <script>
 
@@ -343,12 +336,11 @@ async function loadSlots() {
   $('slots').innerHTML = '';
   const hint = $('slotHint');
   hint.style.display = '';
-  hint.textContent = 'Choose a date to see open times.';
+  hint.textContent = 'Choose an available day above to see times.';
   if (!$('service').value || !selected) return;
 
-  // Date checks run FIRST, before the database is asked for anything,
-  // so a date outside the booking window can never be blamed on "fully booked".
   const away = daysAhead(selected);
+  const dow = dateFromISO(selected).getDay();
 
   if (away > maxDaysAhead) {
     hint.style.display = 'none';
@@ -361,9 +353,8 @@ async function loadSlots() {
     return;
   }
 
-  if (!openDays.includes(dateFromISO(selected).getDay())) {
+  if (!openDays.includes(dow)) {
     hint.style.display = 'none';
-    const dow = dateFromISO(selected).getDay();
     noteWithCall(
       `<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take appointments. Please choose ${openDaysText()}.`,
       'If you need that day in particular, ask us.'
@@ -371,7 +362,6 @@ async function loadSlots() {
     return;
   }
 
-  // Only now do we ask the database.
   hint.textContent = 'Loading times\u2026';
   const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: selected });
   if (error) { hint.textContent = ''; return showErr(friendly(error)); }
@@ -420,15 +410,14 @@ $('book').onclick = async () => {
   $('msg').className = 'ok';
   $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
   $('name').value = $('phone').value = $('notes').value = '';
-  selected = null;
-  slotCounts = {};
+  selected = null; slotCounts = {};
   renderCalendar();
   $('slots').innerHTML = '';
-  $('slotHint').textContent = 'Choose a date to see open times.';
+  $('slotHint').textContent = 'Choose an available day above to see times.';
   countSlotsForVisibleMonth();
 };
 
-$('service').onchange = () => { selected = null; slotCounts = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose a date to see open times.'; countSlotsForVisibleMonth(); };
+$('service').onchange = () => { selected = null; slotCounts = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose an available day above to see times.'; countSlotsForVisibleMonth(); };
 (async () => { await loadSettings(); await loadServices(); })();
 </script>
 </body>
