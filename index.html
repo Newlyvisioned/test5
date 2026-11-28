@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book an Appointment</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c1c1e;background:#f7f7f8;line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:0 1.25rem}
+  header{background:#fff;border-bottom:1px solid #e6e6e8;padding:1.1rem 0;position:sticky;top:0;z-index:10}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .brand{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+  .brand span{color:#6b6b70;font-weight:400;font-size:.9rem;display:block;letter-spacing:0;margin-top:.1rem}
+  a.btn,button.btn{display:inline-block;background:#1c1c1e;color:#fff;text-decoration:none;border:0;border-radius:8px;padding:.65rem 1.15rem;font-size:.95rem;font-weight:600;cursor:pointer}
+  a.btn:hover,button.btn:hover{background:#000}
+  a.btn.ghost{background:#fff;color:#1c1c1e;border:1px solid #d4d4d8}
+  a.btn.ghost:hover{background:#f0f0f2}
+  .hero{padding:3.5rem 0 2.5rem}
+  .hero h1{font-size:2.4rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 .8rem;max-width:20ch}
+  .hero p{font-size:1.1rem;color:#52525b;max-width:52ch;margin:0 0 1.6rem}
+  .hero .cta{display:flex;gap:.7rem;flex-wrap:wrap}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:0 0 3rem}
+  .card{background:#fff;border:1px solid #e6e6e8;border-radius:12px;padding:1.4rem}
+  .card h3{margin:0 0 .5rem;font-size:1rem}
+  .card p{margin:0;color:#52525b;font-size:.92rem}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:50%;background:#1c1c1e;color:#fff;font-size:.85rem;font-weight:700;margin-bottom:.8rem}
+  footer{border-top:1px solid #e6e6e8;background:#fff;padding:1.6rem 0;color:#6b6b70;font-size:.87rem}
+  footer a{color:#52525b}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">Your Business<span>Book online, 24/7</span></div>
+    <a class="btn" href="booking.html">Book now</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Book your appointment in under a minute.</h1>
+    <p>Pick a service, choose a time that works, and you're set. You'll get a private link to reschedule or cancel whenever you need.</p>
+    <div class="cta">
+      <a class="btn" href="booking.html">Book an appointment</a>
+      <a class="btn ghost" href="manage.html">Manage a booking</a>
+    </div>
+  </section>
+
+  <section class="cards">
+    <div class="card">
+      <div class="num">1</div>
+      <h3>Choose a service</h3>
+      <p>See what's available and what it costs before you commit to anything.</p>
+    </div>
+    <div class="card">
+      <div class="num">2</div>
+      <h3>Pick your time</h3>
+      <p>Only genuinely open slots show up, so you can't double-book yourself or anyone else.</p>
+    </div>
+    <div class="card">
+      <div class="num">3</div>
+      <h3>Get confirmed</h3>
+      <p>Your request comes straight through, and you'll be notified once it's approved.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Need to change an appointment? Use the private link from your booking, or <a href="manage.html">open it here</a>.</div>
+</footer>
+
+</body>
+</html>
