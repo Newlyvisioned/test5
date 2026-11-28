@@ -70,22 +70,40 @@
 <script src="config.js"></script>
 <script>
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-// Fallback schedule, used only to explain why a day is unavailable.
 let openDays = [1,2,3,4,5];
 let businessName = 'this business';
 let chosen = null;
 let services = [];
 
-// Read the local YYYY-MM-DD out of the date input without timezone drift.
+// Turn anything the database or network says into plain English.
+function friendly(e) {
+  const raw = ((e && (e.message || e.error_description || e.details)) || '').toString();
+  const m = raw.toLowerCase();
+  if (!raw) return 'Something went wrong. Please try again in a moment.';
+  if (m.includes('could not find the table') || m.includes('does not exist')) return 'Something is misconfigured on our end. Please contact us and we will fix it.';
+  if (m.includes('email')) return 'We could not save your booking. Please try again, or call us to book directly.';
+  if (m.includes('just taken') || m.includes('not available')) return 'Sorry \u2014 that time was just taken by someone else. Please pick another time.';
+  if (m.includes('name is required')) return 'Please enter your name.';
+  if (m.includes('mobile number') || m.includes('phone')) return 'Please enter a mobile number we can reach you on.';
+  if (m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed')) return 'We could not reach the server. Check your internet connection and try again.';
+  if (m.includes('permission') || m.includes('denied') || m.includes('row-level security')) return 'Something is misconfigured on our end. Please contact us and we will fix it.';
+  if (m.includes('invalid input syntax') || m.includes('date/time')) return 'That date does not look right. Please pick another one.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts just now. Wait a moment and try again.';
+  return 'We could not save your booking. Please try again in a moment.';
+}
+
 function pickedDate() {
   const v = $('date').value;
   if (!v) return null;
   const [y,m,d] = v.split('-').map(Number);
-  return { js: new Date(y, m-1, d), dow: new Date(y, m-1, d).getDay(), iso: v };
+  const js = new Date(y, m-1, d);
+  return { js, dow: js.getDay(), iso: v };
 }
-
-function dayLabel(p) {
-  return DAY_NAMES[p.dow] + ', ' + p.js.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+function dayLabel(p) { return DAY_NAMES[p.dow] + ', ' + p.js.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); }
+function openDaysText() {
+  const names = openDays.map(d => DAY_NAMES[d] + 's');
+  if (names.length === 1) return names[0];
+  return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
 
 async function loadSettings() {
@@ -101,7 +119,7 @@ async function loadSettings() {
 
 async function loadServices() {
   const { data, error } = await sb.from('services').select('*').eq('active', true).order('sort_order');
-  if (error) return showErr('We could not load the services. Please refresh the page and try again.');
+  if (error) return showErr(friendly(error));
   services = data || [];
   const sel = $('service');
   if (!services.length) {
@@ -126,29 +144,22 @@ async function loadSlots() {
 
   const p = pickedDate();
   if (!p || !$('service').value) {
-    if (p && !openDays.includes(p.dow)) {
-      hint.style.display = 'none';
-      closedNote(p);
-    }
+    if (p && !openDays.includes(p.dow)) { hint.style.display = 'none'; closedNote(p); }
     return;
   }
 
   // Closed day: say so plainly instead of leaving an empty box.
-  if (!openDays.includes(p.dow)) {
-    hint.style.display = 'none';
-    closedNote(p);
-    return;
-  }
+  if (!openDays.includes(p.dow)) { hint.style.display = 'none'; closedNote(p); return; }
 
   hint.textContent = 'Loading times\u2026';
   const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: p.iso });
-  if (error) { hint.textContent = ''; return showErr('We could not load the available times. Please refresh the page and try again.'); }
+  if (error) { hint.textContent = ''; return showErr(friendly(error)); }
 
   if (!data.length) {
     hint.style.display = 'none';
     const box = document.createElement('div');
     box.className = 'note';
-    box.innerHTML = `<strong>No times left on ${dayLabel(p)}</strong>Every slot that day is either booked or too close to now. Try another date.`;
+    box.innerHTML = `<strong>No times left on ${dayLabel(p)}</strong>Every slot that day is either booked or too close to now. Please try another date.`;
     $('slots').appendChild(box);
     return;
   }
@@ -175,12 +186,6 @@ function closedNote(p) {
   $('slots').appendChild(box);
 }
 
-function openDaysText() {
-  const names = openDays.map(d => DAY_NAMES[d] + 's');
-  if (names.length === 1) return names[0];
-  return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
-}
-
 $('book').onclick = async () => {
   if (!$('name').value.trim()) return showErr('Please enter your name.');
   const phone = $('phone').value.trim();
@@ -202,13 +207,6 @@ $('book').onclick = async () => {
   $('name').value = $('phone').value = $('notes').value = '';
   loadSlots();
 };
-
-function friendly(e) {
-  const m = (e && e.message) || '';
-  if (/email/i.test(m)) return 'This booking is missing a contact number. Please try again.';
-  if (/not available|just taken/i.test(m)) return 'Sorry \u2014 that time was just taken. Please pick another.';
-  return 'We could not save your booking. Please try again in a moment.';
-}
 
 function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 $('service').onchange = loadSlots;
