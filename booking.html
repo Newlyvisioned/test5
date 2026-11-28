@@ -76,7 +76,8 @@ let openDays = [1,2,3,4,5];
 let businessName = 'this business';
 let maxDaysAhead = 30;
 let minNoticeHours = 8;
-let phone = '';
+// Shop number customers can call. Swap for the real one when it goes live.
+const PHONE = '901-555-0123';
 let chosen = null;
 let services = [];
 
@@ -115,11 +116,14 @@ function todayISO(offsetDays) {
   d.setDate(d.getDate() + (offsetDays || 0));
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
-function callBox(extra) {
+function noteBox(html, isCall) {
   const box = document.createElement('div');
-  box.className = 'note call';
-  box.innerHTML = `<strong>Not much available online right now</strong>${extra}<br>Please give ${businessName} a call${phone ? ` on <a href="tel:${phone}">${phone}</a>` : ''} and we'll find a time for you.`;
+  box.className = 'note' + (isCall ? ' call' : '');
+  box.innerHTML = html;
   $('slots').appendChild(box);
+}
+function callFallback(reason) {
+  noteBox(`<strong>Not much available online right now</strong>${reason}<br>Please give us a call on <a href="tel:${PHONE}">${PHONE}</a> and we'll find a time that works for you.`, true);
 }
 </script>
 <script>
@@ -138,7 +142,7 @@ async function loadSettings() {
     const { data } = await sb.from('weekly_hours').select('day_of_week');
     if (data && data.length) openDays = [...new Set(data.map(r => r.day_of_week))].sort();
   } catch (e) {}
-  // Show the whole span the business takes bookings over, plus future months as a guide.
+  // The bookable span, plus later months shown as a guide.
   $('date').min = todayISO(0);
   $('date').max = todayISO(maxDaysAhead + 90);
 }
@@ -152,6 +156,7 @@ async function loadServices() {
     sel.innerHTML = '<option value="">No services available yet</option>';
     sel.disabled = true;
     $('book').disabled = true;
+    callFallback('We have not opened online booking yet.');
     return;
   }
   sel.disabled = false;
@@ -173,32 +178,25 @@ async function loadSlots() {
   const hint = $('slotHint');
   hint.style.display = '';
   hint.textContent = 'Choose a date to see open times.';
+  if (!$('service').value) return;
 
   const p = pickedDate();
   if (!p) return;
 
-  // Future months stay visible as a guide, but are marked clearly unavailable.
+  // Later months stay visible as a guide, but are marked clearly unavailable.
   const away = daysUntil(p);
   if (away > maxDaysAhead) {
     hint.style.display = 'none';
-    const box = document.createElement('div');
-    box.className = 'note';
     const weeks = Math.round(away / 7);
-    box.innerHTML = `<strong>${dayLabel(p)} is not open for online booking yet</strong>We only take online bookings up to ${maxDaysAhead} days ahead, so this date is about ${weeks} week${weeks === 1 ? '' : 's'} too far out.${phone ? ` Please check back closer to the date, or call <a href="tel:${phone}">${phone}</a>.` : ' Please check back closer to the date.'}`;
-    $('slots').appendChild(box);
+    noteBox(`<strong>${dayLabel(p)} is not open for online booking yet</strong>We only take online bookings up to ${maxDaysAhead} days ahead, so this date is about ${weeks} week${weeks === 1 ? '' : 's'} too far out. Please check back closer to the date, or call <a href="tel:${PHONE}">${PHONE}</a>.`);
     return;
   }
 
   if (!openDays.includes(p.dow)) {
     hint.style.display = 'none';
-    const box = document.createElement('div');
-    box.className = 'note';
-    box.innerHTML = `<strong>${businessName} is closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`;
-    $('slots').appendChild(box);
+    noteBox(`<strong>We're closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}, or call <a href="tel:${PHONE}">${PHONE}</a> if you need another day.`);
     return;
   }
-
-  if (!$('service').value) return;
 
   hint.textContent = 'Loading times\u2026';
   const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: p.iso });
@@ -206,13 +204,10 @@ async function loadSlots() {
 
   if (!data.length) {
     hint.style.display = 'none';
-    // Inside the minimum-notice window, nothing can be booked yet that close to now.
+    // Inside the notice window nothing can be booked that close to now.
     const tooSoon = away <= 0 && new Date().getHours() + minNoticeHours >= 24;
-    if (tooSoon) {
-      callBox(`We need at least ${minNoticeHours} hours' notice, so today has already closed for online booking.`);
-    } else {
-      callBox(`Every online time on ${dayLabel(p)} is already taken.`);
-    }
+    if (tooSoon) callFallback(`We need at least ${minNoticeHours} hours' notice, so today has already closed for online booking.`);
+    else callFallback(`Every online time on ${dayLabel(p)} is already taken.`);
     return;
   }
 
