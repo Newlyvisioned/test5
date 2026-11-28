@@ -21,7 +21,6 @@
   textarea{resize:vertical;min-height:88px}
   input::placeholder,textarea::placeholder{color:#a1a1aa}
 
-  /* ---- custom month calendar ---- */
   .cal{background:#fff;border:1px solid #e6e6e8;border-radius:12px;padding:.9rem .9rem 1rem}
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}
   .cal-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
@@ -34,15 +33,15 @@
   .dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;text-align:center;padding-bottom:.2rem}
   .day{aspect-ratio:1/1;border:1px solid transparent;border-radius:9px;background:#fafafa;color:#c4c4c8;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;transition:all .12s;padding:0}
   .day .n{line-height:1}
-  .day .sub{font-size:.58rem;font-weight:600;letter-spacing:.01em;line-height:1;min-height:.58rem}
-  /* Available: full black text, white card, clear border */
+  .day .sub{font-size:.56rem;font-weight:600;letter-spacing:.01em;line-height:1;min-height:.56rem;white-space:nowrap}
   .day.open{background:#fff;border-color:#d4d4d8;color:#1c1c1e;cursor:pointer}
   .day.open:hover{border-color:#1c1c1e;background:#f4f4f5}
   .day.open .sub{color:#15803d}
   .day.open.few .sub{color:#b45309}
-  /* Full: still visibly a real day, just greyed, never as faint as unavailable */
   .day.full{background:#fff;border-color:#e6e6e8;color:#a1a1aa;cursor:not-allowed}
   .day.full .sub{color:#a1a1aa}
+  .day.checking{background:#fff;border-color:#f0f0f2;color:#71717a;cursor:wait}
+  .day.checking .sub{color:#c4c4c8}
   .day.sel{background:#1c1c1e;border-color:#1c1c1e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   .day.sel .sub{color:#d4d4d8}
   .day.today{outline:2px solid rgba(28,28,30,.25);outline-offset:-2px}
@@ -50,6 +49,8 @@
   .cal-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.7rem;flex-wrap:wrap}
   .key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.75rem;color:#71717a}
   .key i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.3rem;vertical-align:middle}
+  .cal-warn{margin-top:.6rem;font-size:.8rem;color:#b45309;display:none}
+  .cal-warn a{color:#b45309}
 
   .slots{display:block;margin-top:.2rem}
   .slot{padding:.6rem 1rem;font-size:.95rem;font-weight:500;font-family:inherit;background:#fff;color:#1c1c1e;border:1px solid #d4d4d8;border-radius:999px;cursor:pointer;transition:all .15s;display:inline-block;margin:0 .5rem .5rem 0}
@@ -108,6 +109,7 @@
         </div>
         <span class="hint" id="dateHint"></span>
       </div>
+      <div class="cal-warn" id="calWarn"></div>
     </div>
   </div>
 
@@ -142,7 +144,8 @@ let services = [];
 let selected = null;
 let viewMonth = new Date();
 let slotCounts = {};
-let counting = false;
+let checking = {};
+let countRun = 0;
 
 function friendly(e) {
   const raw = ((e && (e.message || e.error_description || e.details)) || '').toString();
@@ -207,17 +210,17 @@ function callFallback(why) {
 <script>
 function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 
-// ---------- calendar ----------
-// A day's state, decided in one place so the grid and the legend can never disagree.
+// A day's state, decided in one place so the grid and legend can never disagree.
 function dayState(iso) {
   const d = dateFromISO(iso);
   const away = daysAhead(iso);
   if (away < 0) return 'past';
   if (away > maxDaysAhead) return 'far';
   if (!openDays.includes(d.getDay())) return 'shut';
+  if (checking[iso]) return 'checking';
   const c = slotCounts[iso];
-  if (typeof c === 'number') return c === 0 ? 'full' : (c <= 3 ? 'few' : 'open');
-  return 'open';   // counts still loading \u2014 treat as available until we know otherwise
+  if (typeof c !== 'number') return 'unknown';
+  return c === 0 ? 'full' : (c <= 3 ? 'few' : 'open');
 }
 
 function renderCalendar() {
@@ -227,6 +230,7 @@ function renderCalendar() {
   const first = new Date(y, m, 1);
   const gridStart = new Date(y, m, 1 - first.getDay());
   const todayKey = todayISO(0);
+  let unknown = 0;
 
   let html = DOW_SHORT.map(d => `<div class="dow">${d}</div>`).join('');
 
@@ -236,32 +240,46 @@ function renderCalendar() {
     const inMonth = d.getMonth() === m;
     const state = dayState(iso);
     const clickable = state === 'open' || state === 'few';
+    if (inMonth && state === 'unknown') unknown++;
 
     let sub = '';
-    if (state === 'full') sub = 'full';
-    else if (state === 'few') sub = 'few left';
-    else if (state === 'open' && typeof slotCounts[iso] === 'number') sub = slotCounts[iso] + ' open';
-    else if (state === 'open' && counting) sub = '\u00b7\u00b7\u00b7';
+    if (state === 'open') sub = slotCounts[iso] + ' open';
+    else if (state === 'few') sub = slotCounts[iso] + ' left';
+    else if (state === 'full') sub = 'full';
+    else if (state === 'checking') sub = '\u00b7\u00b7\u00b7';
 
     const cls = ['day'];
     if (!inMonth) cls.push('faded');
     if (clickable) cls.push('open');
     if (state === 'few') cls.push('few');
     if (state === 'full') cls.push('full');
+    if (state === 'checking') cls.push('checking');
     if (selected === iso) cls.push('sel');
     if (iso === todayKey) cls.push('today');
 
     html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}"${clickable ? '' : ' disabled'} title="${dayLabel(iso)}">
-      <span class="n">${d.getDate()}</span>${sub ? `<span class="sub">${sub}</span>` : '<span class="sub"></span>'}
+      <span class="n">${d.getDate()}</span><span class="sub">${sub}</span>
     </button>`;
   }
   $('calGrid').innerHTML = html;
+
+  const warn = $('calWarn');
+  if (unknown > 0) {
+    warn.style.display = 'block';
+    warn.innerHTML = 'We could not check ' + unknown + ' day' + (unknown === 1 ? '' : 's') + ' just now. ' +
+      '<a href="#" id="retryCounts">Try again</a>. Those days stay greyed out until we can check them.';
+    const r = document.getElementById('retryCounts');
+    if (r) r.onclick = ev => { ev.preventDefault(); countSlotsForVisibleMonth(); };
+  } else {
+    warn.style.display = 'none';
+  }
 }
 
-// Ask how many times each bookable day has, one day at a time so the grid
-// appears immediately rather than waiting on a whole month of requests.
+// Ask each bookable day how many times it has. Failures are recorded as
+// unknown (not as available) and surfaced with a retry link.
 async function countSlotsForVisibleMonth() {
   if (!$('service').value) return;
+  const run = ++countRun;
   const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
   const days = [];
   for (let d = 1; d <= 31; d++) {
@@ -272,14 +290,29 @@ async function countSlotsForVisibleMonth() {
     if (away < 0 || away > maxDaysAhead || !openDays.includes(dt.getDay())) continue;
     days.push(iso);
   }
-  counting = true;
+
+  const svc = $('service').value;
+  days.forEach(iso => { if (typeof slotCounts[iso] !== 'number') checking[iso] = true; });
   renderCalendar();
-  for (const iso of days) {
-    const { data } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: iso });
-    slotCounts[iso] = (data || []).length;
+
+  // Small parallel batches so one slow day cannot stall the rest.
+  const BATCH = 6;
+  for (let i = 0; i < days.length; i += BATCH) {
+    if (run !== countRun) return;
+    const slice = days.slice(i, i + BATCH);
+    const results = await Promise.all(slice.map(iso =>
+      sb.rpc('get_available_slots', { p_service_id: svc, p_date: iso })
+        .then(r => ({ iso, n: r.error ? null : (r.data || []).length }))
+        .catch(() => ({ iso, n: null }))
+    ));
+    if (run !== countRun) return;
+    results.forEach(({ iso, n }) => {
+      if (typeof n === 'number') slotCounts[iso] = n;
+      else delete slotCounts[iso];
+      delete checking[iso];
+    });
     renderCalendar();
   }
-  counting = false;
   renderCalendar();
 }
 
@@ -288,8 +321,8 @@ $('calGrid').addEventListener('click', e => {
   if (!btn || btn.disabled) return;
   selectDate(btn.dataset.iso);
 });
-$('calPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); slotCounts = {}; renderCalendar(); countSlotsForVisibleMonth(); };
-$('calNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); slotCounts = {}; renderCalendar(); countSlotsForVisibleMonth(); };
+$('calPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); slotCounts = {}; checking = {}; renderCalendar(); countSlotsForVisibleMonth(); };
+$('calNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); slotCounts = {}; checking = {}; renderCalendar(); countSlotsForVisibleMonth(); };
 
 function selectDate(iso) { selected = iso; renderCalendar(); loadSlots(); }
 </script>
@@ -410,14 +443,14 @@ $('book').onclick = async () => {
   $('msg').className = 'ok';
   $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
   $('name').value = $('phone').value = $('notes').value = '';
-  selected = null; slotCounts = {};
+  selected = null; slotCounts = {}; checking = {};
   renderCalendar();
   $('slots').innerHTML = '';
   $('slotHint').textContent = 'Choose an available day above to see times.';
   countSlotsForVisibleMonth();
 };
 
-$('service').onchange = () => { selected = null; slotCounts = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose an available day above to see times.'; countSlotsForVisibleMonth(); };
+$('service').onchange = () => { selected = null; slotCounts = {}; checking = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose an available day above to see times.'; countSlotsForVisibleMonth(); };
 (async () => { await loadSettings(); await loadServices(); })();
 </script>
 </body>
