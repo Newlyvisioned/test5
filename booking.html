@@ -20,6 +20,33 @@
   input:focus,select:focus,textarea:focus{outline:0;border-color:#1c1c1e;box-shadow:0 0 0 3px rgba(28,28,30,.12)}
   textarea{resize:vertical;min-height:88px}
   input::placeholder,textarea::placeholder{color:#a1a1aa}
+
+  /* ---- custom month calendar ---- */
+  .cal{background:#fff;border:1px solid #e6e6e8;border-radius:12px;padding:.9rem .9rem 1rem}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}
+  .cal-title{font-weight:700;font-size:1rem;letter-spacing:-.01em}
+  .cal-title span{display:block;font-weight:400;font-size:.78rem;color:#8a8a92;margin-top:.1rem;letter-spacing:0}
+  .cal-nav{display:flex;gap:.35rem}
+  .navbtn{width:2.1rem;height:2.1rem;border-radius:9px;border:1px solid #e6e6e8;background:#fff;color:#3f3f46;font-size:1rem;font-family:inherit;cursor:pointer;line-height:1;transition:all .15s}
+  .navbtn:hover:not(:disabled){background:#f0f0f2;color:#1c1c1e;border-color:#d4d4d8}
+  .navbtn:disabled{color:#d4d4d8;cursor:default}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem}
+  .dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;text-align:center;padding-bottom:.2rem}
+  .day{aspect-ratio:1/1;border:1px solid transparent;border-radius:9px;background:#fafafa;color:#a1a1aa;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;transition:all .12s;padding:0}
+  .day .n{line-height:1}
+  .day .sub{font-size:.6rem;font-weight:600;letter-spacing:.01em;line-height:1}
+  .day.open{background:#fff;border-color:#d4d4d8;color:#1c1c1e;cursor:pointer}
+  .day.open:hover{border-color:#1c1c1e;background:#f4f4f5}
+  .day.open .sub{color:#15803d}
+  .day.open.few .sub{color:#b45309}
+  .day.sel{background:#1c1c1e;border-color:#1c1c1e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .day.sel .sub{color:#d4d4d8}
+  .day.today{outline:2px solid rgba(28,28,30,.25);outline-offset:-2px}
+  .day.faded{opacity:.35}
+  .cal-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.7rem;flex-wrap:wrap}
+  .key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.75rem;color:#71717a}
+  .key i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.3rem;vertical-align:middle}
+
   .slots{display:block;margin-top:.2rem}
   .slot{padding:.6rem 1rem;font-size:.95rem;font-weight:500;font-family:inherit;background:#fff;color:#1c1c1e;border:1px solid #d4d4d8;border-radius:999px;cursor:pointer;transition:all .15s;display:inline-block;margin:0 .5rem .5rem 0}
   .slot:hover{border-color:#1c1c1e;background:#fafafa}
@@ -58,9 +85,25 @@
   </div>
 
   <div class="field">
-    <label for="date">Date</label>
-    <input type="date" id="date">
-    <p class="hint" id="dateHint" style="margin-top:.4rem"></p>
+    <label>Date</label>
+    <div class="cal">
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <div class="cal-nav">
+          <button type="button" class="navbtn" id="calPrev" aria-label="Previous month">&lsaquo;</button>
+          <button type="button" class="navbtn" id="calNext" aria-label="Next month">&rsaquo;</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-foot">
+        <div class="key">
+          <span><i style="background:#15803d"></i>Open</span>
+          <span><i style="background:#b45309"></i>Few left</span>
+          <span><i style="background:#d4d4d8"></i>Unavailable</span>
+        </div>
+        <span class="hint" id="dateHint"></span>
+      </div>
+    </div>
   </div>
 
   <div class="field">
@@ -81,6 +124,8 @@
 <script src="config.js"></script>
 <script>
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DOW_SHORT  = ['S','M','T','W','T','F','S'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 let openDays = [1,2,3,4,5];
 let businessName = 'this business';
 let maxDaysAhead = 30;
@@ -89,6 +134,10 @@ const PHONE_DISPLAY = '(901) 555-0123';
 const PHONE_DIAL    = '+19015550123';
 let chosen = null;
 let services = [];
+let selected = null;          // { iso, js }
+let viewMonth = new Date();   // first of the month being shown
+let slotCounts = {};          // iso -> open slot count
+let counting = false;
 
 function friendly(e) {
   const raw = ((e && (e.message || e.error_description || e.details)) || '').toString();
@@ -106,30 +155,33 @@ function friendly(e) {
   return 'We could not save your booking. Please try again in a moment.';
 }
 
-function pickedDate() {
-  const v = $('date').value;
-  if (!v) return null;
-  const [y,m,d] = v.split('-').map(Number);
-  return { js: new Date(y, m-1, d), dow: new Date(y, m-1, d).getDay(), iso: v };
-}
-function dayLabel(p) { return DAY_NAMES[p.dow] + ', ' + p.js.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); }
-function openDaysText() {
-  const names = openDays.map(d => DAY_NAMES[d] + 's');
-  if (names.length === 1) return names[0];
-  return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
+function isoOf(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
 function todayISO(offsetDays) {
   const d = new Date();
   d.setDate(d.getDate() + (offsetDays || 0));
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  return isoOf(d);
 }
-// Whole calendar days from today to the picked date, counted in local terms so it
-// agrees with the database instead of drifting on time-of-day or DST.
-function daysAhead(p) {
+function dateFromISO(iso) {
+  const [y,m,d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+function daysAhead(iso) {
   const n = new Date();
   const today  = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
-  const target = Date.UTC(p.js.getFullYear(), p.js.getMonth(), p.js.getDate());
+  const t = dateFromISO(iso);
+  const target = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
   return Math.round((target - today) / 86400000);
+}
+function dayLabel(iso) {
+  const d = dateFromISO(iso);
+  return DAY_NAMES[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
+}
+function openDaysText() {
+  const names = openDays.map(d => DAY_NAMES[d] + 's');
+  if (names.length === 1) return names[0];
+  return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
 function callPanel(lead, why, tame) {
   const box = document.createElement('div');
@@ -160,6 +212,96 @@ function callFallback(why) {
 <script>
 function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
 
+// ---------- calendar ----------
+function renderCalendar() {
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  $('calTitle').innerHTML = MONTHS[m] + ' ' + y + '<span>Pick an available day</span>';
+
+  const first = new Date(y, m, 1);
+  const gridStart = new Date(y, m, 1 - first.getDay());
+  const todayKey = todayISO(0);
+  const opening = viewMonth.getFullYear() > new Date().getFullYear() ||
+                  (viewMonth.getFullYear() === new Date().getFullYear() && viewMonth.getMonth() > new Date().getMonth());
+
+  let html = DOW_SHORT.map(d => `<div class="dow">${d}</div>`).join('');
+
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    const iso = isoOf(d);
+    const inMonth = d.getMonth() === m;
+    const away = daysAhead(iso);
+    const isOpenDay = openDays.includes(d.getDay());
+    const bookable = away >= 0 && away <= maxDaysAhead && isOpenDay;
+    const count = slotCounts[iso];
+    const hasCount = typeof count === 'number';
+    const usable = bookable && (!hasCount || count > 0);
+
+    let sub = '';
+    if (bookable) {
+      if (!hasCount) sub = counting ? '&#8230;' : '';
+      else if (count === 0) sub = 'full';
+      else sub = count + ' open';
+    }
+
+    const cls = ['day'];
+    if (!inMonth) cls.push('faded');
+    if (usable) cls.push('open');
+    if (usable && hasCount && count <= 3) cls.push('few');
+    if (selected === iso) cls.push('sel');
+    if (iso === todayKey) cls.push('today');
+
+    html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}"${usable ? '' : ' disabled'} title="${dayLabel(iso)}">
+      <span class="n">${d.getDate()}</span>${sub ? `<span class="sub">${sub}</span>` : ''}
+    </button>`;
+  }
+  $('calGrid').innerHTML = html;
+  $('calPrev').disabled = false;
+  $('calNext').disabled = opening && (m === 11) === false ? false : false;
+}
+
+// Ask how many times each bookable day has. Runs one day at a time so the
+// calendar appears immediately rather than waiting on a month of requests.
+async function countSlotsForVisibleMonth() {
+  if (!$('service').value) return;
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  const days = [];
+  for (let d = 1; d <= 31; d++) {
+    const dt = new Date(y, m, d);
+    if (dt.getMonth() !== m) break;
+    const iso = isoOf(dt);
+    const away = daysAhead(iso);
+    if (away < 0 || away > maxDaysAhead || !openDays.includes(dt.getDay())) continue;
+    days.push(iso);
+  }
+  counting = true;
+  for (const iso of days) {
+    const { data } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: iso, p_exclude_booking: excludeId() });
+    slotCounts[iso] = (data || []).length;
+    renderCalendar();
+  }
+  counting = false;
+  renderCalendar();
+}
+
+let excludeBookingId = null;
+function excludeId() { return excludeBookingId; }
+
+$('calGrid').addEventListener('click', e => {
+  const btn = e.target.closest('.day');
+  if (!btn || btn.disabled) return;
+  selectDate(btn.dataset.iso);
+});
+$('calPrev').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1); renderCalendar(); countSlotsForVisibleMonth(); };
+$('calNext').onclick = () => { viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1); renderCalendar(); countSlotsForVisibleMonth(); };
+
+function selectDate(iso) {
+  selected = iso;
+  renderCalendar();
+  loadSlots();
+}
+</script>
+<script>
+
 async function loadSettings() {
   try {
     const { data } = await sb.from('settings').select('business_name, max_days_ahead, min_notice_hours').eq('id', 1).single();
@@ -173,10 +315,7 @@ async function loadSettings() {
     const { data } = await sb.from('weekly_hours').select('day_of_week');
     if (data && data.length) openDays = [...new Set(data.map(r => r.day_of_week))].sort();
   } catch (e) {}
-  $('date').min = todayISO(0);
-  $('date').max = todayISO(maxDaysAhead + 90);
-  const dh = $('dateHint');
-  if (dh) dh.textContent = 'We take online bookings up to ' + maxDaysAhead + ' days ahead.';
+  $('dateHint').textContent = 'Bookings open up to ' + maxDaysAhead + ' days ahead.';
 }
 
 async function loadServices() {
@@ -195,7 +334,8 @@ async function loadServices() {
   $('book').disabled = false;
   sel.innerHTML = services.map(s =>
     `<option value="${s.id}">${s.name} \u2014 ${s.duration_minutes} min, ${fmtMoney(s.price_cents)}</option>`).join('');
-  loadSlots();
+  renderCalendar();
+  countSlotsForVisibleMonth();
 }
 
 async function loadSlots() {
@@ -204,39 +344,28 @@ async function loadSlots() {
   const hint = $('slotHint');
   hint.style.display = '';
   hint.textContent = 'Choose a date to see open times.';
-  if (!$('service').value) return;
-
-  const p = pickedDate();
-  if (!p) return;
+  if (!$('service').value || !selected) return;
 
   // Date checks run FIRST, before the database is asked for anything,
   // so a date outside the booking window can never be blamed on "fully booked".
-  const away = daysAhead(p);
-
-  if (away < 0) {
-    hint.style.display = 'none';
-    noteWithCall(
-      `<strong>That date has already passed</strong>${dayLabel(p)} is in the past. Please pick today or a later date.`,
-      'Or call and we will sort something out.'
-    );
-    return;
-  }
+  const away = daysAhead(selected);
 
   if (away > maxDaysAhead) {
     hint.style.display = 'none';
     const weeks = Math.round(away / 7);
     const when = away > 60 ? ('about ' + Math.round(away / 30) + ' months') : ('about ' + weeks + ' week' + (weeks === 1 ? '' : 's'));
     noteWithCall(
-      `<strong>${dayLabel(p)} is not open for online booking yet</strong>That date is ${when} away, and we only take online bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`,
+      `<strong>${dayLabel(selected)} is not open for online booking yet</strong>That date is ${when} away, and we only take online bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`,
       'We can often still fit you in around it.'
     );
     return;
   }
 
-  if (!openDays.includes(p.dow)) {
+  if (!openDays.includes(dateFromISO(selected).getDay())) {
     hint.style.display = 'none';
+    const dow = dateFromISO(selected).getDay();
     noteWithCall(
-      `<strong>We're closed on ${DAY_NAMES[p.dow]}s</strong>${dayLabel(p)} is not a day we take appointments. Please choose ${openDaysText()}.`,
+      `<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take appointments. Please choose ${openDaysText()}.`,
       'If you need that day in particular, ask us.'
     );
     return;
@@ -244,7 +373,7 @@ async function loadSlots() {
 
   // Only now do we ask the database.
   hint.textContent = 'Loading times\u2026';
-  const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: p.iso });
+  const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: selected });
   if (error) { hint.textContent = ''; return showErr(friendly(error)); }
 
   if (!data.length) {
@@ -252,7 +381,7 @@ async function loadSlots() {
     if (away === 0 && new Date().getHours() + minNoticeHours >= 24) {
       callFallback(`We need at least ${minNoticeHours} hours' notice, so today has already closed for online booking.`);
     } else {
-      callFallback(`Every online time on ${dayLabel(p)} is already taken.`);
+      callFallback(`Every online time on ${dayLabel(selected)} is already taken.`);
     }
     return;
   }
@@ -291,11 +420,15 @@ $('book').onclick = async () => {
   $('msg').className = 'ok';
   $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
   $('name').value = $('phone').value = $('notes').value = '';
-  loadSlots();
+  selected = null;
+  slotCounts = {};
+  renderCalendar();
+  $('slots').innerHTML = '';
+  $('slotHint').textContent = 'Choose a date to see open times.';
+  countSlotsForVisibleMonth();
 };
 
-$('service').onchange = loadSlots;
-$('date').onchange = loadSlots;
+$('service').onchange = () => { selected = null; slotCounts = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose a date to see open times.'; countSlotsForVisibleMonth(); };
 (async () => { await loadSettings(); await loadServices(); })();
 </script>
 </body>
