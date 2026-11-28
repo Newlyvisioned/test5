@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Book an Appointment</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:sans-serif;max-width:560px;margin:2rem auto;padding:0 1rem}label{display:block;margin:.8rem 0 .2rem}input,select,textarea{width:100%;padding:.5rem}#slots button{margin:.25rem;padding:.5rem .8rem}#slots button.sel{background:#222;color:#fff}.err{color:#b00}.ok{color:#070}</style>
+</head><body>
+<h1>Book an Appointment</h1>
+<label>Service</label><select id="service"></select>
+<label>Date</label><input type="date" id="date">
+<div id="slots"></div>
+<label>Name</label><input id="name">
+<label>Email</label><input id="email" type="email">
+<label>Phone</label><input id="phone">
+<label>Notes</label><textarea id="notes"></textarea>
+<p><button id="book">Request Booking</button></p>
+<p id="msg"></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+let chosen = null;
+
+async function loadServices() {
+  const { data, error } = await sb.from('services').select('*').eq('active', true).order('sort_order');
+  if (error) return showErr(error.message);
+  $('service').innerHTML = data.map(s =>
+    `<option value="${s.id}">${s.name} (${s.duration_minutes} min, ${fmtMoney(s.price_cents)})</option>`).join('');
+}
+
+async function loadSlots() {
+  chosen = null; $('slots').innerHTML = '';
+  if (!$('date').value) return;
+  const { data, error } = await sb.rpc('get_available_slots', { p_service_id: $('service').value, p_date: $('date').value });
+  if (error) return showErr(error.message);
+  if (!data.length) { $('slots').textContent = 'No open times that day.'; return; }
+  data.forEach(s => {
+    const b = document.createElement('button');
+    b.textContent = new Date(s.slot_start).toLocaleTimeString('en-US', { timeZone: BUSINESS_TZ, hour: 'numeric', minute: '2-digit' });
+    b.onclick = () => { chosen = s.slot_start; [...$('slots').children].forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
+    $('slots').appendChild(b);
+  });
+}
+
+$('book').onclick = async () => {
+  if (!chosen) return showErr('Pick a time first.');
+  const { data, error } = await sb.rpc('create_booking', {
+    p_service_id: $('service').value, p_start_at: chosen,
+    p_name: $('name').value, p_email: $('email').value, p_phone: $('phone').value, p_notes: $('notes').value
+  });
+  if (error) { showErr(error.message); return loadSlots(); }
+  const link = `${location.origin}${location.pathname.replace('booking.html', '')}manage.html?token=${data[0].manage_token}`;
+  $('msg').className = 'ok';
+  $('msg').innerHTML = `Request sent for ${fmtTime(chosen)}! It's pending until confirmed.<br>Save this link to view, cancel or reschedule: <a href="${link}">${link}</a>`;
+  loadSlots();
+};
+
+function showErr(m) { $('msg').className = 'err'; $('msg').textContent = m; }
+$('service').onchange = loadSlots; $('date').onchange = loadSlots;
+loadServices();
+</script>
+</body></html>
