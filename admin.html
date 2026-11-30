@@ -40,13 +40,8 @@
     100%{transform:translate3d(0,0,0) scale(1)}}
 
   .wrap{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem;position:relative}
-
-  /* ---------- LOGIN ----------
-     Sits near the top rather than centred in a full viewport, so the
-     Log in button is on screen without scrolling on a short window. */
   .center{max-width:400px;margin:0 auto;padding:2.5rem 1.25rem 3rem}
 
-  /* The two panels cross-fade: login out, dashboard in. */
   .stage{transition:opacity .28s ease,transform .38s cubic-bezier(.22,.7,.3,1)}
   .stage.out{opacity:0;transform:translateY(-10px)}
   #app.in{animation:riseIn .5s cubic-bezier(.22,.7,.3,1) both}
@@ -72,8 +67,8 @@
   input,select,textarea{width:100%;padding:.65rem .75rem;font-size:.95rem;font-family:inherit;color:var(--white);
     background:#0a0e12;border:1px solid var(--line);border-radius:9px;
     transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
-  input:focus,select:focus{outline:0;border-color:var(--cyan-lift);box-shadow:0 0 0 3px rgba(8,145,178,.18)}
-  input::placeholder{color:#4c5862}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--cyan-lift);box-shadow:0 0 0 3px rgba(8,145,178,.18)}
+  input::placeholder,textarea::placeholder{color:#4c5862}
   input[type=checkbox]{width:auto}
   input::-webkit-calendar-picker-indicator{filter:invert(.65)}
   option{background:#0a0e12;color:var(--white)}
@@ -106,6 +101,8 @@
   .btn.ok:hover{background:#166534;box-shadow:0 0 20px -8px rgba(21,128,61,.85)}
   .btn.no{background:transparent;color:#f29b9b;border-color:#4a2226}
   .btn.no:hover{background:rgba(180,35,24,.12);color:#ffc9c9}
+  .btn.danger{background:transparent;color:#e88a8a;border-color:#3d1d20}
+  .btn.danger:hover{background:rgba(180,35,24,.16);color:#ffcfcf;border-color:#6b2c2c}
   .btn:focus-visible,nav button:focus-visible{outline:2px solid var(--cyan-bright);outline-offset:3px}
 
   table{border-collapse:separate;border-spacing:0;width:100%;background:var(--panel);
@@ -135,6 +132,25 @@
   #msg,#msg2{margin-top:1rem;padding:.9rem 1rem;border-radius:10px;font-size:.92rem;display:none}
   #msg.err,#msg2.err{display:block;background:rgba(180,35,24,.14);color:#f4a8a0;border:1px solid #4a2226}
   #msg.good,#msg2.good{display:block;background:rgba(14,116,144,.16);color:#7fd8ef;border:1px solid rgba(8,145,178,.4)}
+
+  /* ---------- INLINE EDITOR ----------
+     Replaces the old chain of browser prompt() pop-ups. Sits in the
+     table as a new row beneath the booking it belongs to, so it reads
+     as part of the dashboard and nothing is lost if you click away. */
+  .editcell{padding:0 !important;border-bottom:1px solid var(--line-soft)}
+  .editor{background:#0b0f14;border-top:1px solid rgba(8,145,178,.25);padding:1.1rem 1.2rem 1.3rem}
+  .editor h4{margin:0 0 .9rem;font-size:.95rem;color:var(--white);font-weight:680;letter-spacing:-.01em}
+  .editor .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.9rem;align-items:start}
+  .editor label{font-size:.78rem}
+  .editor input,.editor select,.editor textarea{padding:.55rem .65rem;font-size:.9rem}
+  .editor textarea{min-height:66px;resize:vertical}
+  .editor .efoot{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-top:1rem}
+  .editor .efoot .save{background:var(--cyan);border-color:var(--cyan);color:#eafcff;padding:.55rem 1.1rem}
+  .editor .efoot .save:hover{background:var(--cyan-lift);transform:translateY(-1px);
+    box-shadow:0 0 0 1px rgba(61,214,245,.45), 0 6px 20px -6px rgba(8,145,178,.6)}
+  .editor .ehint{font-size:.79rem;color:var(--silver-dim);margin:.6rem 0 0}
+  .editor .ewarn{font-size:.8rem;color:#f0c67d;margin:.7rem 0 0;display:none}
+  .editor .ewarn.on{display:block}
 
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 .8rem;flex-wrap:wrap}
   .cal-nav{display:flex;gap:.35rem;align-items:center}
@@ -228,13 +244,21 @@
 
   <section id="bookings">
     <h2>Bookings</h2>
-    <label style="max-width:260px">Show
+    <label style="max-width:320px">Show
       <select id="filter" style="margin-top:.35rem">
-        <option value="upcoming">Upcoming</option>
+        <option value="upcoming">Upcoming (pending &amp; confirmed)</option>
         <option value="pending">Pending only</option>
+        <option value="active">Live only — hide cancelled &amp; denied</option>
+        <option value="cleared">Cancelled &amp; denied only (to clean up)</option>
         <option value="all">All</option>
       </select>
     </label>
+    <p class="meta" id="clearHint" style="margin:.6rem 0 0;display:none">
+      These are cancelled or denied. Delete removes a booking for good — there is no undo.
+    </p>
+    <p class="meta" id="clearBar" style="margin:.6rem 0 0;display:none">
+      <button class="btn tiny danger" id="clearAll">Delete all shown</button>
+    </p>
     <table><thead><tr><th>When</th><th>Type</th><th>Customer</th><th>Status</th><th>Actions</th></tr></thead><tbody id="bkRows"></tbody></table>
   </section>
 
@@ -299,6 +323,7 @@ let bookings = [];
 let openDays = [1,2,3,4,5,6];
 let cursor = new Date();
 let showCancelled = false;
+let openEditorId = null;
 
 // ---------- feedback ----------
 function flash(text, kind) {
@@ -308,7 +333,6 @@ function flash(text, kind) {
   if (kind) setTimeout(() => { if (m.textContent === text) m.className = ''; }, 5000);
 }
 
-// Turn anything the database or network says into plain English.
 function friendly(e, what) {
   const raw = ((e && (e.message || e.error_description || e.details || e.hint)) || '').toString();
   const m = raw.toLowerCase();
@@ -347,13 +371,11 @@ $('loginBtn').onclick = async () => {
   if (!done(null, 'the sign in', r)) return;
   swapToApp();
 };
-// Enter key submits from either field
 ['email','pw'].forEach(id => $(id).addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); $('loginBtn').click(); }
 }));
 $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
-// Cross-fade the login panel out and the dashboard in, then scroll to the top.
 function swapToApp() {
   const login = $('login');
   login.classList.add('out');
@@ -399,16 +421,36 @@ async function loadBookings() {
   const f = $('filter').value;
   if (f === 'upcoming') q = q.gte('start_at', new Date().toISOString()).in('status', ['pending','confirmed']);
   if (f === 'pending') q = q.eq('status', 'pending');
+  if (f === 'active') q = q.in('status', ['pending','confirmed']);
+  if (f === 'cleared') q = q.in('status', ['denied','cancelled']);
   const r = await q;
   if (!done(null, 'loading the bookings', r)) return;
   bookings = r.data || [];
   renderBookings();
   renderCalendar();
+  updateClearTools();
+}
+
+// The delete-everything bar only appears when you are looking at the
+// cancelled/denied set, so it can never be hit by accident.
+function updateClearTools() {
+  const on = $('filter').value === 'cleared';
+  $('clearHint').style.display = on ? 'block' : 'none';
+  $('clearBar').style.display = (on && bookings.length) ? 'block' : 'none';
 }
 
 function renderBookings(filterId) {
   const rows = filterId ? bookings.filter(b => b.id === filterId) : bookings;
-  $('bkRows').innerHTML = rows.map(b => `
+  if (!rows.length) {
+    $('bkRows').innerHTML = '<tr><td colspan="5" class="meta">No bookings match this view.</td></tr>';
+    return;
+  }
+  $('bkRows').innerHTML = rows.map(b => bookingRow(b)).join('');
+}
+
+function bookingRow(b) {
+  const closed = (b.status === 'denied' || b.status === 'cancelled');
+  return `
     <tr class="${b.status}" id="bk-${b.id}">
       <td><strong>${fmtTime(b.start_at)}</strong></td>
       <td>${esc(b.services?.name)}</td>
@@ -421,11 +463,120 @@ function renderBookings(filterId) {
         ${b.status === 'pending' ? `<button class="btn tiny ok" onclick="setStatus('${b.id}','confirmed')">Confirm</button>` : ''}
         ${b.status === 'pending' ? `<button class="btn tiny no" onclick="setStatus('${b.id}','denied')">Deny</button>` : ''}
         ${b.status === 'confirmed' ? `<button class="btn tiny no" onclick="setStatus('${b.id}','cancelled')">Cancel</button>` : ''}
-        ${b.status === 'denied' || b.status === 'cancelled' ? `<button class="btn tiny" onclick="setStatus('${b.id}','pending')">Reopen</button>` : ''}
-        <button class="btn tiny" onclick="editBooking('${b.id}')">Edit</button>
+        ${closed ? `<button class="btn tiny" onclick="setStatus('${b.id}','pending')">Reopen</button>` : ''}
+        <button class="btn tiny" onclick="toggleEditor('${b.id}')">${openEditorId === b.id ? 'Close' : 'Edit'}</button>
+        ${closed ? `<button class="btn tiny danger" onclick="deleteBooking('${b.id}')">Delete</button>` : ''}
       </div></td>
-    </tr>`).join('') || '<tr><td colspan="5" class="meta">No bookings.</td></tr>';
+    </tr>
+    ${openEditorId === b.id ? editorRow(b) : ''}`;
 }
+
+// The editor sits in a second table row, directly under its booking.
+function editorRow(b) {
+  const opts = services.map(s =>
+    `<option value="${s.id}"${s.id === b.service_id ? ' selected' : ''}>${esc(s.name)} \u00b7 ${s.duration_minutes} min</option>`).join('');
+  const local = new Date(b.start_at).toLocaleString('sv-SE', { timeZone: BUSINESS_TZ }).slice(0, 16);
+  return `
+    <tr class="editrow"><td colspan="5" class="editcell">
+      <div class="editor">
+        <h4>Edit this call</h4>
+        <div class="egrid">
+          <div><label for="e-when">Start time (business time)</label>
+            <input id="e-when" value="${local}" placeholder="YYYY-MM-DD HH:MM"></div>
+          <div><label for="e-svc">Call type</label>
+            <select id="e-svc">${opts}</select></div>
+          <div><label for="e-price">Price ($)</label>
+            <input id="e-price" type="number" step="0.01" value="${(b.price_cents / 100).toFixed(2)}"></div>
+          <div><label for="e-status">Status</label>
+            <select id="e-status">
+              <option value="pending"${b.status==='pending'?' selected':''}>Pending</option>
+              <option value="confirmed"${b.status==='confirmed'?' selected':''}>Confirmed</option>
+              <option value="denied"${b.status==='denied'?' selected':''}>Denied</option>
+              <option value="cancelled"${b.status==='cancelled'?' selected':''}>Cancelled</option>
+            </select></div>
+        </div>
+        <div class="field" style="margin-top:.9rem">
+          <label for="e-notes">Admin notes (not shown to the customer)</label>
+          <textarea id="e-notes" placeholder="Anything you want to remember about this call.">${esc(b.admin_notes)}</textarea>
+        </div>
+        <div class="efoot">
+          <button class="btn save" onclick="saveEditor('${b.id}')">Save changes</button>
+          <button class="btn ghost" onclick="toggleEditor('${b.id}')">Cancel</button>
+          ${(b.status === 'denied' || b.status === 'cancelled')
+            ? `<button class="btn danger" onclick="deleteBooking('${b.id}')">Delete for good</button>` : ''}
+        </div>
+        <p class="ehint">Times are business time (${BUSINESS_TZ}). Leave a field alone to keep its current value.</p>
+        <p class="ewarn" id="e-warn"></p>
+      </div>
+    </td></tr>`;
+}
+
+function toggleEditor(id) {
+  openEditorId = (openEditorId === id) ? null : id;
+  renderBookings();
+  if (openEditorId) {
+    const el = document.getElementById('e-when');
+    if (el) el.focus();
+  }
+}
+
+async function saveEditor(id) {
+  const b = bookings.find(x => x.id === id);
+  if (!b) return flash('We could not find that booking. Reload the page and try again.', 'err');
+
+  const when = $('e-when').value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}$/.test(when))
+    return warn('Use YYYY-MM-DD HH:MM, for example 2026-11-30 14:00.');
+  const priceNum = parseFloat($('e-price').value);
+  if (isNaN(priceNum) || priceNum < 0) return warn('The price must be a number like 50 or 49.99.');
+  if (!$('e-svc').value) return warn('Pick a call type.');
+
+  const r = await sb.from('bookings').update({
+    start_at: localToISO(when),
+    price_cents: Math.round(priceNum * 100),
+    service_id: $('e-svc').value,
+    status: $('e-status').value,
+    admin_notes: $('e-notes').value.trim() || null
+  }).eq('id', id);
+
+  if (r.error && r.error.message.includes('bookings_no_overlap')) {
+    return warn('That time overlaps another active booking. Pick a different time.');
+  }
+  if (!done('Booking updated.', 'saving that booking', r)) return;
+  openEditorId = null;
+  await loadBookings();
+}
+
+function warn(text) {
+  const w = $('e-warn');
+  if (w) { w.textContent = text; w.classList.add('on'); }
+  else flash(text, 'err');
+}
+
+// ---------- delete ----------
+// Only ever offered on a denied or cancelled booking, and always confirmed
+// by name. This removes the row from the database for good.
+async function deleteBooking(id) {
+  const b = bookings.find(x => x.id === id);
+  if (!b) return flash('We could not find that booking. Reload the page and try again.', 'err');
+  const label = b.customer_name + ' \u2014 ' + fmtTime(b.start_at);
+  if (!confirm('Delete this booking for good?\n\n' + label + '\n\nThis cannot be undone.')) return;
+  const r = await sb.from('bookings').delete().eq('id', id);
+  if (!done('Booking deleted.', 'deleting that booking', r)) return;
+  openEditorId = null;
+  await loadBookings();
+}
+
+// Bulk delete, only offered in the cancelled/denied view.
+$('clearAll').onclick = async () => {
+  if (!bookings.length) return;
+  if (!confirm('Delete all ' + bookings.length + ' cancelled or denied booking' + (bookings.length === 1 ? '' : 's') + ' for good?\n\nThis cannot be undone.')) return;
+  const ids = bookings.map(b => b.id);
+  const r = await sb.from('bookings').delete().in('id', ids);
+  if (!done('Deleted ' + ids.length + ' booking' + (ids.length === 1 ? '' : 's') + '.', 'deleting those bookings', r)) return;
+  openEditorId = null;
+  await loadBookings();
+};
 
 const STATUS_WORD = { confirmed: 'confirmed', denied: 'denied', cancelled: 'cancelled', pending: 'moved back to pending' };
 async function setStatus(id, status) {
@@ -488,38 +639,10 @@ function openBooking(id) {
   showTab('bookings');
   $('filter').value = 'all';
   sb.from('bookings').select('*, services(name)').order('start_at').then(r => {
-    if (!r.error) { bookings = r.data || []; renderBookings(id); }
+    if (!r.error) { bookings = r.data || []; renderBookings(id); updateClearTools(); }
     const row = document.getElementById('bk-' + id);
     if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.style.outline = '2px solid #0891b2'; setTimeout(() => row.style.outline = '', 2000); }
   });
-}
-
-// ---------- edit booking ----------
-async function editBooking(id) {
-  const b = bookings.find(x => x.id === id);
-  if (!b) return flash('We could not find that booking. Reload the page and try again.', 'err');
-
-  const local = new Date(b.start_at).toLocaleString('sv-SE', { timeZone: BUSINESS_TZ }).slice(0, 16);
-  const when = prompt('Start time (YYYY-MM-DD HH:MM, business time):', local); if (when === null) return;
-  if (!/^\d{4}-\d{2}-\d{2}[ T]\d{1,2}:\d{2}$/.test(when.trim())) return flash('That start time was not in the right format. Use YYYY-MM-DD HH:MM, for example 2026-11-30 14:00.', 'err');
-
-  const price = prompt('Price in dollars:', (b.price_cents / 100).toFixed(2)); if (price === null) return;
-  const priceNum = parseFloat(price);
-  if (isNaN(priceNum) || priceNum < 0) return flash('That price was not a number. Enter an amount like 50 or 49.99.', 'err');
-
-  const svcList = services.map((s, i) => `${i + 1}. ${s.name}`).join('\n');
-  const cur = services.findIndex(s => s.id === b.service_id) + 1;
-  const pick = prompt('Call type number:\n' + svcList, cur); if (pick === null) return;
-  const svc = services[parseInt(pick) - 1];
-  if (!svc) return flash('That was not one of the numbers listed. Nothing was changed.', 'err');
-
-  const notes = prompt('Admin notes:', b.admin_notes ?? ''); if (notes === null) return;
-
-  const r = await sb.from('bookings').update({
-    start_at: localToISO(when), price_cents: Math.round(priceNum * 100), admin_notes: notes || null, service_id: svc.id
-  }).eq('id', id);
-  if (!done('Booking updated.', 'saving that booking', r)) return;
-  await loadBookings();
 }
 
 function localToISO(str) {
@@ -633,7 +756,6 @@ $('saveSettings').onclick = async () => {
   if (done('Settings saved.', 'saving the settings', r)) loadSettings();
 };
 
-// On load: if there is already a session, go straight to the dashboard.
 (async () => {
   const { data: { session } } = await sb.auth.getSession();
   if (session) { $('login').hidden = true; $('topbar').hidden = false; $('app').hidden = false; start(); }
