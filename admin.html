@@ -12,7 +12,6 @@
   body{margin:0;background:var(--bg);color:var(--silver);line-height:1.5;font-size:15px;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 
-  /* Same seamless background as the public pages, so the dashboard sits on the brand */
   .bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
     background:
       radial-gradient(1100px 720px at 78% -8%, rgba(8,145,178,.18), transparent 62%),
@@ -41,10 +40,18 @@
     100%{transform:translate3d(0,0,0) scale(1)}}
 
   .wrap{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem;position:relative}
-  .center{max-width:400px;margin:0 auto;padding:0 1.25rem;min-height:100vh;
-    display:flex;flex-direction:column;justify-content:center}
 
-  /* ---------- LOGIN ---------- */
+  /* ---------- LOGIN ----------
+     Sits near the top rather than centred in a full viewport, so the
+     Log in button is on screen without scrolling on a short window. */
+  .center{max-width:400px;margin:0 auto;padding:2.5rem 1.25rem 3rem}
+
+  /* The two panels cross-fade: login out, dashboard in. */
+  .stage{transition:opacity .28s ease,transform .38s cubic-bezier(.22,.7,.3,1)}
+  .stage.out{opacity:0;transform:translateY(-10px)}
+  #app.in{animation:riseIn .5s cubic-bezier(.22,.7,.3,1) both}
+  @keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
   .loginbrand{display:flex;align-items:center;gap:.75rem;margin-bottom:1.4rem}
   .mark{width:2.4rem;height:2.6rem;flex:0 0 auto;
     background:linear-gradient(135deg,var(--cyan-lift),var(--cyan));
@@ -72,7 +79,6 @@
   option{background:#0a0e12;color:var(--white)}
   .field{margin-bottom:1rem}
 
-  /* ---------- HEADER (matches the public site) ---------- */
   header{background:linear-gradient(180deg, rgba(7,9,11,.6), rgba(7,9,11,.32));
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
     border-bottom:1px solid rgba(8,145,178,.18);padding:.9rem 0;margin-bottom:2rem}
@@ -158,6 +164,7 @@
     .orb{animation:none !important}
     nav button,.btn,.ev,.cal .day{transition:none}
     .btn.primary:hover,.btn.primary{transform:none}
+    .stage,#app.in{transition:none;animation:none}
   }
 </style></head><body>
 
@@ -166,7 +173,7 @@
   <span class="orb a"></span><span class="orb b"></span>
 </div>
 
-<div class="center" id="login">
+<div class="center stage" id="login">
   <div class="loginbrand">
     <span class="mark">NV</span>
     <span class="n">Newly Visioned<em>Staff area</em></span>
@@ -333,11 +340,32 @@ function done(text, what, r) {
 $('loginBtn').onclick = async () => {
   const email = $('email').value.trim(), pw = $('pw').value;
   if (!email || !pw) return flash('Enter your email and password to sign in.', 'err');
+  const btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in\u2026';
   const r = await sb.auth.signInWithPassword({ email, password: pw });
+  btn.disabled = false; btn.textContent = 'Log in';
   if (!done(null, 'the sign in', r)) return;
-  start();
+  swapToApp();
 };
+// Enter key submits from either field
+['email','pw'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('loginBtn').click(); }
+}));
 $('logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+// Cross-fade the login panel out and the dashboard in, then scroll to the top.
+function swapToApp() {
+  const login = $('login');
+  login.classList.add('out');
+  setTimeout(() => {
+    login.hidden = true;
+    $('topbar').hidden = false;
+    $('app').hidden = false;
+    $('app').classList.add('in');
+    if (typeof start === 'function') start();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 220);
+}
 
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
@@ -345,14 +373,14 @@ async function start() {
   const { data: admin } = await sb.rpc('is_admin');
   if (!admin) {
     await sb.auth.signOut();
-    $('login').hidden = false; $('app').hidden = true; $('topbar').hidden = true;
+    $('login').hidden = false;
+    $('app').hidden = true; $('topbar').hidden = true;
     return flash('This account does not have admin access. Sign in with the owner account.', 'err');
   }
   try {
     const { data } = await sb.from('weekly_hours').select('day_of_week');
     if (data && data.length) openDays = [...new Set(data.map(r => r.day_of_week))].sort();
   } catch (e) {}
-  $('login').hidden = true; $('topbar').hidden = false; $('app').hidden = false;
   $('whDay').innerHTML = DAYS.map((d, i) => `<option value="${i}">${DAYS[i]} \u2014 ${DAY_LONG[i]}</option>`).join('');
   await loadServices();
   await loadBookings();
@@ -605,6 +633,10 @@ $('saveSettings').onclick = async () => {
   if (done('Settings saved.', 'saving the settings', r)) loadSettings();
 };
 
-start();
+// On load: if there is already a session, go straight to the dashboard.
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) { $('login').hidden = true; $('topbar').hidden = false; $('app').hidden = false; start(); }
+})();
 </script>
 </body></html>
