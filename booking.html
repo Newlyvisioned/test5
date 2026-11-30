@@ -16,7 +16,6 @@
   body{margin:0;background:var(--bg);color:var(--silver);line-height:1.5;font-size:16px;overflow-x:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
 
-  /* Same seamless background as the homepage */
   .bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
     background:
       radial-gradient(1100px 720px at 78% -8%, rgba(8,145,178,.20), transparent 62%),
@@ -57,7 +56,6 @@
 
   .wrap{max-width:600px;margin:0 auto;padding:2.5rem 1.25rem 4rem;position:relative}
 
-  /* Header, matching the homepage */
   header{position:sticky;top:0;z-index:50;
     background:linear-gradient(180deg, rgba(7,9,11,.55), rgba(7,9,11,.28));
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -104,7 +102,6 @@
   input::placeholder,textarea::placeholder{color:#5d6b76}
   option{background:#0a0e12;color:var(--white)}
 
-  /* ---------- calendar ---------- */
   .cal{background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:.9rem .9rem 1rem;overflow:hidden}
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}
   .cal-title{font-weight:700;font-size:1rem;letter-spacing:-.02em;min-width:0;color:var(--white)}
@@ -156,7 +153,6 @@
     background:rgba(245,158,11,.1);color:#f0c67d;border:1px solid rgba(245,158,11,.28)}
   .note strong{display:block;margin-bottom:.2rem;color:#fbd38d}
 
-  /* Primary action, with the glow */
   .btn{width:100%;padding:.92rem 1.25rem;font-size:1rem;font-weight:600;font-family:inherit;color:#eafcff;
     background:var(--cyan);border:0;border-radius:10px;cursor:pointer;
     transition:background .18s,transform .18s,box-shadow .22s}
@@ -165,21 +161,41 @@
   .btn:active{transform:scale(.99)}
   .btn:focus-visible{outline:2px solid var(--cyan-bright);outline-offset:3px}
   .btn:disabled{background:#1a2129;color:#5d6b76;cursor:default;box-shadow:none;transform:none}
+
   #msg{margin-top:1.2rem;padding:.95rem 1.05rem;border-radius:10px;font-size:.94rem;display:none;word-break:break-word}
   #msg.err{display:block;background:rgba(180,35,24,.14);color:#f4a8a0;border:1px solid #4a2226}
   #msg.ok{display:block;background:rgba(14,116,144,.16);color:#7fd8ef;border:1px solid rgba(8,145,178,.4)}
   #msg a{color:inherit;font-weight:600}
 
+  /* ---------- confirmation panel ---------- */
+  .receipt{margin-top:1.4rem;padding:1.4rem;border-radius:14px;
+    background:var(--panel);border:1px solid rgba(8,145,178,.35);
+    box-shadow:0 0 0 1px rgba(8,145,178,.12), 0 20px 50px -40px rgba(0,0,0,.95);display:none}
+  .receipt.on{display:block}
+  .receipt h3{margin:0 0 .3rem;font-size:1.12rem;color:var(--white);font-weight:700;letter-spacing:-.02em}
+  .receipt .when{color:var(--cyan-bright);font-weight:600;font-size:.98rem;margin:0 0 .9rem}
+  .receipt p{margin:0 0 1rem;font-size:.92rem;color:var(--silver-dim)}
+  .receipt .manage{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .receipt .manage .go{display:inline-block;padding:.75rem 1.25rem;border-radius:10px;
+    background:var(--cyan);color:#eafcff;font-weight:600;font-size:.95rem;text-decoration:none;
+    transition:background .18s,transform .18s,box-shadow .22s}
+  .receipt .manage .go:hover{background:var(--cyan-lift);transform:translateY(-1px);
+    box-shadow:0 0 0 1px rgba(61,214,245,.45), 0 6px 22px -4px rgba(8,145,178,.55), 0 0 34px -6px rgba(61,214,245,.5)}
+  .receipt .manage .copy{background:transparent;border:1px solid var(--line);color:var(--silver);
+    padding:.75rem 1.1rem;border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:600;cursor:pointer;
+    transition:background .18s,border-color .18s,color .18s}
+  .receipt .manage .copy:hover{background:rgba(255,255,255,.04);color:var(--white);border-color:var(--silver-dim)}
+  .receipt .url{margin-top:.85rem;font-size:.78rem;color:#55636e;word-break:break-all}
+  .receipt .url a{color:#55636e}
+
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .orb,.spark{animation:none !important}.spark{display:none}
     .hex{transform:none !important}
-    .bar,header,.mark,.wordmark,.btn2,.btn,.slot,.day,.navbtn{transition:none}
-    .btn:hover,.btn2:hover,.slot:hover,.day.open:hover{transform:none}
+    .bar,header,.mark,.wordmark,.btn2,.btn,.slot,.day,.navbtn,.receipt .manage .go,.receipt .manage .copy{transition:none}
+    .btn:hover,.btn2:hover,.slot:hover,.day.open:hover,.receipt .manage .go:hover{transform:none}
   }
-  @media (max-width:640px){
-    .wordmark{font-size:.95rem}
-  }
+  @media (max-width:640px){ .wordmark{font-size:.95rem} }
   @media (max-width:420px){
     .wrap{padding:1.75rem 1rem 3rem}
     .bar{padding:.9rem 1.15rem}
@@ -187,6 +203,7 @@
     .cal-grid{gap:.18rem}
     .day{font-size:.85rem;border-radius:7px}
     .day .sub{font-size:.46rem}
+    .receipt .manage .go,.receipt .manage .copy{width:100%;text-align:center}
   }
 </style>
 </head>
@@ -252,6 +269,19 @@
   <div class="field"><label for="notes">What do you need?</label><textarea id="notes" placeholder="A sentence or two about your business and what you're after. (optional)"></textarea></div>
 
   <button class="btn" id="book">Request this call</button>
+
+  <!-- Confirmation appears here, with a button rather than a wall of URL -->
+  <div class="receipt" id="receipt">
+    <h3>Request sent</h3>
+    <p class="when" id="rcptWhen"></p>
+    <p id="rcptMsg"></p>
+    <div class="manage">
+      <a class="go" id="rcptLink" href="#">Manage my booking</a>
+      <button class="copy" id="rcptCopy" type="button">Copy link</button>
+    </div>
+    <p class="url" id="rcptUrl"></p>
+  </div>
+
   <p id="msg"></p>
 </div>
 
@@ -534,15 +564,42 @@ $('book').onclick = async () => {
   });
   btn.disabled = false; btn.textContent = 'Request this call';
   if (error) { showErr(friendly(error)); return loadSlots(); }
+
+  // Build the confirmation panel: a button, with the raw link kept small underneath.
   const link = location.href.replace(/booking\.html.*$/, 'manage.html?token=' + data[0].manage_token);
-  $('msg').className = 'ok';
-  $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until we confirm \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
+  $('msg').className = ''; $('msg').textContent = '';
+  const r = $('receipt');
+  $('rcptWhen').textContent = fmtTime(chosen);
+  $('rcptMsg').textContent = "It's pending until we confirm \u2014 we'll text you at " + entered + '. Save this link to view, cancel or reschedule.';
+  $('rcptLink').href = link;
+  $('rcptUrl').innerHTML = '<a href="' + link + '">' + link + '</a>';
+  r.classList.add('on');
+  r.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
   $('name').value = $('phone').value = $('notes').value = '';
   selected = null; slotCounts = {}; checking = {};
   renderCalendar();
   $('slots').innerHTML = '';
   $('slotHint').textContent = 'Choose an available day above to see times.';
   countSlotsForVisibleMonth();
+};
+
+// Copy button: uses the clipboard API, with a plain-text fallback for older browsers.
+$('rcptCopy').onclick = async () => {
+  const url = $('rcptLink').href;
+  const btn = $('rcptCopy');
+  try {
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Copied';
+  } catch (e) {
+    // Clipboard blocked (older browser or insecure context): select the visible link instead.
+    const range = document.createRange();
+    range.selectNodeContents($('rcptUrl'));
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    btn.textContent = 'Select and copy';
+  }
+  setTimeout(() => { btn.textContent = 'Copy link'; }, 2500);
 };
 
 $('service').onchange = () => { selected = null; slotCounts = {}; checking = {}; renderCalendar(); $('slots').innerHTML = ''; $('slotHint').textContent = 'Choose an available day above to see times.'; countSlotsForVisibleMonth(); };
