@@ -7,7 +7,7 @@
 <meta name="description" content="Newly Visioned builds the website your business actually wants, without the ridiculous price tag. Book a free call.">
 <style>
   :root{
-    --bg:#07090b;--panel:rgba(18,24,32,.72);--panel-solid:#101720;
+    --bg:#07090b;--panel:rgba(18,24,32,.72);
     --line:#1d262e;--line-soft:#161d24;
     --silver:#c3ccd4;--silver-dim:#7d8a95;--white:#eef3f6;
     --cyan:#0e7490;--cyan-lift:#0891b2;--cyan-glow:rgba(14,116,144,.28);
@@ -19,8 +19,7 @@
     line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 
   /* ---------------------------------------------------------------
-     ONE SEAMLESS BACKGROUND
-     Fixed behind everything, so there are no seams between sections.
+     ONE SEAMLESS BACKGROUND, now with a honeycomb texture.
      --------------------------------------------------------------- */
   .bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
     background:
@@ -28,24 +27,35 @@
       radial-gradient(900px 640px at 8% 62%, rgba(14,116,144,.15), transparent 60%),
       linear-gradient(180deg,#080b0e 0%,#07090b 42%,#06080a 100%);
   }
-  /* The faint grid, drifting slowly on scroll */
-  .bg::before{content:"";position:absolute;inset:-10%;
-    background-image:
-      linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
-    background-size:64px 64px;
-    mask-image:radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 78%);
-    -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 78%);
-    transform:translate3d(0,var(--drift,0),0);will-change:transform}
-  /* A slow-drifting cyan haze for depth */
+
+  /* HONEYCOMB
+     Two offset layers of hexagon outlines, tiled. The second layer is
+     shifted half a tile in both axes so the cells interlock into the
+     familiar honeycomb rather than sitting in a square repeat.
+     A mask fades the whole thing out toward the edges so it never
+     reads as a hard-edged wallpaper. */
+  .hex{position:absolute;inset:-8%;
+    transform:translate3d(0,var(--drift,0),0);will-change:transform;
+    mask-image:radial-gradient(ellipse 92% 72% at 50% 34%, #000 22%, transparent 82%);
+    -webkit-mask-image:radial-gradient(ellipse 92% 72% at 50% 34%, #000 22%, transparent 82%);
+  }
+  .hex span{position:absolute;inset:0;background-repeat:repeat}
+  /* Layer 1: the hexagon outline, 56px across, faint white */
+  .hex .h1{opacity:.5;
+    background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 L55 16.5 L55 47.5 L28 63 L1 47.5 L1 16.5 Z M28 34 L55 49.5 L55 80.5 L28 96 L1 80.5 L1 49.5 Z' fill='none' stroke='rgba(255,255,255,0.055)' stroke-width='1'/%3E%3C/svg%3E");
+    background-size:56px 97px}
+  /* Layer 2: offset by half a tile so the columns knit together */
+  .hex .h2{opacity:.5;
+    background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1 L55 16.5 L55 47.5 L28 63 L1 47.5 L1 16.5 Z M28 34 L55 49.5 L55 80.5 L28 96 L1 80.5 L1 49.5 Z' fill='none' stroke='rgba(8,145,178,0.14)' stroke-width='1'/%3E%3C/svg%3E");
+    background-size:56px 97px;
+    background-position:28px 48.5px}
+
+  /* A slow-drifting cyan haze for depth, over the top of the comb */
   .bg::after{content:"";position:absolute;inset:-30% -20%;
     background:radial-gradient(600px 400px at 30% 40%, var(--cyan-glow), transparent 70%);
-    opacity:.55;transform:translate3d(0,calc(var(--drift,0px) * -1.6),0);will-change:transform}
+    opacity:.45;transform:translate3d(0,calc(var(--drift,0px) * -1.6),0);will-change:transform}
 
-  /* ---------- floating glow orbs ----------
-     Large, dim, slow-moving. They sit behind everything and never
-     cross the middle of a paragraph: each one keeps its own lane.
-     Deliberately blurry and low-opacity so text stays readable. */
+  /* ---------- floating glow orbs ---------- */
   .orb{position:absolute;border-radius:50%;filter:blur(46px);will-change:transform;
     animation-name:float;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
   .orb.a{width:340px;height:340px;left:-6%;top:4%;
@@ -61,7 +71,7 @@
     background:radial-gradient(circle at 40% 40%, rgba(61,214,245,.16), transparent 68%);
     animation-duration:22s;animation-delay:-4s}
 
-  /* Two small bright sparks that rise slowly, like dust in a light beam */
+  /* Small bright sparks that rise slowly, like dust in a light beam */
   .spark{position:absolute;width:3px;height:3px;border-radius:50%;
     background:rgba(61,214,245,.55);box-shadow:0 0 8px 2px rgba(8,145,178,.5);
     opacity:0;will-change:transform,opacity;
@@ -70,7 +80,6 @@
   .spark.s2{left:52%;bottom:-4%;animation-duration:24s;animation-delay:-11s}
   .spark.s3{left:83%;bottom:-4%;animation-duration:21s;animation-delay:-17s}
 
-  /* Drift sideways and bob gently. No rotation: it reads as cheap. */
   @keyframes float{
     0%   {transform:translate3d(0,0,0) scale(1)}
     25%  {transform:translate3d(38px,-30px,0) scale(1.05)}
@@ -92,11 +101,13 @@
     backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft)}
   .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;flex-wrap:wrap}
   .logo{display:flex;align-items:center;gap:.7rem;text-decoration:none}
-  .mark{width:2.1rem;height:2.1rem;border-radius:9px;flex:0 0 auto;
+  /* The mark is a hexagon now, to match the background */
+  .mark{width:2.2rem;height:2.4rem;flex:0 0 auto;
     background:linear-gradient(135deg,var(--cyan-lift),var(--cyan));
+    clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
     display:flex;align-items:center;justify-content:center;
-    font-weight:800;font-size:.85rem;color:#eafcff;letter-spacing:-.03em;
-    box-shadow:0 0 0 1px rgba(8,145,178,.35), 0 6px 18px -6px var(--cyan-glow)}
+    font-weight:800;font-size:.82rem;color:#eafcff;letter-spacing:-.03em;
+    filter:drop-shadow(0 6px 14px rgba(8,145,178,.45))}
   .wordmark{font-weight:700;font-size:1.06rem;color:var(--white);letter-spacing:-.02em;line-height:1.2}
   .wordmark em{display:block;font-style:normal;font-weight:400;font-size:.74rem;color:var(--silver-dim);letter-spacing:.05em;text-transform:uppercase;margin-top:.15rem}
   .nav{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
@@ -130,23 +141,27 @@
   .kicker{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan-lift);margin:0 0 .7rem}
   .section-lede{color:var(--silver-dim);max-width:56ch;margin:0 0 2rem}
 
-  .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:1.5rem;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  /* Cards echo the hexagon: clipped corners, so the motif carries through */
+  .tile{background:var(--panel);border:1px solid var(--line-soft);padding:1.5rem;
+    border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     transition:border-color .2s,transform .2s,box-shadow .2s}
+  .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
   .tile:hover{border-color:var(--line);transform:translateY(-2px);
     box-shadow:0 12px 30px -18px rgba(0,0,0,.8)}
   .tile h3{margin:.9rem 0 .45rem;font-size:1rem;color:var(--white);font-weight:650;letter-spacing:-.01em}
   .tile p{margin:0;font-size:.92rem;color:var(--silver-dim)}
-  .ico{width:2.2rem;height:2.2rem;border-radius:10px;background:rgba(8,145,178,.12);
-    border:1px solid rgba(8,145,178,.3);display:flex;align-items:center;justify-content:center;color:var(--cyan-lift)}
+  .ico{width:2.2rem;height:2.4rem;background:rgba(8,145,178,.12);
+    clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+    display:flex;align-items:center;justify-content:center;color:var(--cyan-lift)}
   .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
   .steps{counter-reset:s;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
   .step{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:1.5rem;
     backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  /* The step number is a hexagon too */
   .step::before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;
-    width:1.75rem;height:1.75rem;border-radius:50%;background:var(--cyan);color:#eafcff;
+    width:1.9rem;height:2.05rem;background:var(--cyan);color:#eafcff;
+    clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
     font-size:.8rem;font-weight:700;margin-bottom:.9rem}
   .step h3{margin:0 0 .35rem;font-size:.98rem;color:var(--white);font-weight:650}
   .step p{margin:0;font-size:.9rem;color:var(--silver-dim)}
@@ -186,18 +201,15 @@
   .reveal[data-stagger].in > *:nth-child(3){transition-delay:.21s}
   .reveal[data-stagger].in > *:nth-child(4){transition-delay:.29s}
 
-  /* Anyone who has asked their system to reduce motion gets a still page,
-     with every orb parked in place rather than spinning forever. */
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .reveal,.reveal[data-stagger] > *{opacity:1;transform:none;transition:none}
     .orb,.spark{animation:none !important}
     .spark{display:none}
-    .bg::before,.bg::after{transform:none !important}
+    .hex,.bg::after{transform:none !important}
     .tile:hover{transform:none}
   }
 
-  /* Fewer, smaller orbs on a phone: less to paint, and no crowding. */
   @media(max-width:640px){
     .hero{padding:3.5rem 0 2.75rem}
     .band{padding:1.6rem}
@@ -214,6 +226,7 @@
 <body>
 
 <div class="bg" aria-hidden="true">
+  <div class="hex"><span class="h1"></span><span class="h2"></span></div>
   <span class="orb a"></span>
   <span class="orb b"></span>
   <span class="orb c"></span>
@@ -359,7 +372,7 @@ document.getElementById('yr').textContent = new Date().getFullYear();
     entries.forEach(function (e) {
       if (e.isIntersecting) {
         e.target.classList.add('in');
-        io.unobserve(e.target);   // reveal once, never re-hide
+        io.unobserve(e.target);
       }
     });
   }, { rootMargin: '0px 0px -12% 0px', threshold: .12 });
@@ -368,7 +381,6 @@ document.getElementById('yr').textContent = new Date().getFullYear();
 })();
 
 // ---- background drift on scroll ----
-// Writes one custom property; the grid and haze read it in CSS.
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduce) return;
