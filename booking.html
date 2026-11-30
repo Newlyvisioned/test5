@@ -3,75 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Book an Appointment</title>
+<title>Book a free call — Newly Visioned</title>
 <style>
+  :root{
+    --bg:#07090b;--panel:#0e1216;--panel-2:#121820;
+    --line:#1d262e;--line-soft:#161d24;
+    --silver:#c3ccd4;--silver-dim:#7d8a95;--white:#eef3f6;
+    --cyan:#0e7490;--cyan-lift:#0891b2;--cyan-glow:rgba(14,116,144,.28);
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c1c1e;background:#f7f7f8;line-height:1.5;font-size:16px;overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:var(--silver);line-height:1.5;font-size:16px;overflow-x:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
   .wrap{max-width:600px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
-  .back{display:inline-block;color:#6b6b70;text-decoration:none;font-size:.9rem;margin-bottom:1.4rem}
-  .back:hover{color:#1c1c1e}
-  h1{font-size:1.9rem;letter-spacing:-.02em;margin:0 0 .4rem}
-  .sub{color:#52525b;margin:0 0 2rem;font-size:1rem}
+  .back{display:inline-block;color:var(--silver-dim);text-decoration:none;font-size:.88rem;margin-bottom:1.4rem}
+  .back:hover{color:var(--white)}
+  h1{font-size:1.9rem;letter-spacing:-.028em;margin:0 0 .35rem;color:var(--white);font-weight:750}
+  .sub{color:var(--silver-dim);margin:0 0 2rem;font-size:.98rem}
   .field{margin-bottom:1.15rem}
-  label{display:block;font-size:.875rem;font-weight:600;margin-bottom:.4rem;color:#3f3f46}
-  input,select,textarea{width:100%;padding:.8rem .9rem;font-size:1rem;font-family:inherit;color:#1c1c1e;background:#fff;border:1px solid #d4d4d8;border-radius:10px;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
-  select{background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%2371717a' d='M6 8 0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.4rem}
-  input:focus,select:focus,textarea:focus{outline:0;border-color:#1c1c1e;box-shadow:0 0 0 3px rgba(28,28,30,.12)}
+  label{display:block;font-size:.85rem;font-weight:600;margin-bottom:.4rem;color:var(--silver)}
+  input,select,textarea{width:100%;padding:.78rem .85rem;font-size:1rem;font-family:inherit;color:var(--white);
+    background:#0a0e12;border:1px solid var(--line);border-radius:10px;
+    transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none}
+  select{background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%237d8a95' d='M6 8 0 0h12z'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right .9rem center;padding-right:2.4rem}
+  input:focus,select:focus,textarea:focus{outline:0;border-color:var(--cyan-lift);box-shadow:0 0 0 3px rgba(8,145,178,.18)}
   textarea{resize:vertical;min-height:88px}
-  input::placeholder,textarea::placeholder{color:#a1a1aa}
+  input::placeholder,textarea::placeholder{color:#5d6b76}
+  option{background:#0a0e12;color:var(--white)}
 
   /* ---------- calendar ---------- */
-  .cal{background:#fff;border:1px solid #e6e6e8;border-radius:12px;padding:.9rem .9rem 1rem;overflow:hidden}
+  .cal{background:var(--panel);border:1px solid var(--line-soft);border-radius:12px;padding:.9rem .9rem 1rem;overflow:hidden}
   .cal-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.7rem}
-  .cal-title{font-weight:700;font-size:1rem;letter-spacing:-.01em;min-width:0}
-  .cal-title span{display:block;font-weight:400;font-size:.78rem;color:#8a8a92;margin-top:.1rem;letter-spacing:0}
+  .cal-title{font-weight:700;font-size:1rem;letter-spacing:-.02em;min-width:0;color:var(--white)}
+  .cal-title span{display:block;font-weight:400;font-size:.77rem;color:var(--silver-dim);margin-top:.1rem;letter-spacing:0}
   .cal-nav{display:flex;gap:.35rem;flex:0 0 auto}
-  .navbtn{width:2.1rem;height:2.1rem;border-radius:9px;border:1px solid #e6e6e8;background:#fff;color:#3f3f46;font-size:1rem;font-family:inherit;cursor:pointer;line-height:1;transition:all .15s}
-  .navbtn:hover:not(:disabled){background:#f0f0f2;color:#1c1c1e;border-color:#d4d4d8}
-  .navbtn:disabled{color:#d4d4d8;cursor:default}
+  .navbtn{width:2.1rem;height:2.1rem;border-radius:9px;border:1px solid var(--line);background:transparent;
+    color:var(--silver);font-size:1rem;font-family:inherit;cursor:pointer;line-height:1;transition:all .15s}
+  .navbtn:hover:not(:disabled){background:rgba(255,255,255,.04);color:var(--white);border-color:var(--silver-dim)}
+  .navbtn:disabled{color:#3d4750;cursor:default}
 
   /* minmax(0,1fr) is what stops a wide cell from blowing out the grid */
   .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem}
-  .dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:#8a8a92;font-weight:600;text-align:center;padding-bottom:.2rem;min-width:0;overflow:hidden}
-  .day{aspect-ratio:1/1;min-width:0;overflow:hidden;border:1px solid transparent;border-radius:9px;background:#fafafa;color:#c4c4c8;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;transition:all .12s;padding:0}
+  .dow{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--silver-dim);font-weight:600;
+    text-align:center;padding-bottom:.2rem;min-width:0;overflow:hidden}
+  .day{aspect-ratio:1/1;min-width:0;overflow:hidden;border:1px solid transparent;border-radius:9px;
+    background:#0b0f13;color:#4a5560;font-family:inherit;font-size:.92rem;font-weight:500;cursor:default;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;transition:all .12s;padding:0}
   .day .n{line-height:1;max-width:100%;overflow:hidden}
-  .day .sub{font-size:.52rem;font-weight:600;letter-spacing:-.01em;line-height:1.1;min-height:.6rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
-  .day.open{background:#fff;border-color:#d4d4d8;color:#1c1c1e;cursor:pointer}
-  .day.open:hover{border-color:#1c1c1e;background:#f4f4f5}
-  .day.open .sub{color:#15803d}
-  .day.open.few .sub{color:#b45309}
-  .day.full{background:#fff;border-color:#e6e6e8;color:#a1a1aa;cursor:not-allowed}
-  .day.full .sub{color:#a1a1aa}
-  .day.checking{background:#fff;border-color:#f0f0f2;color:#71717a;cursor:wait}
-  .day.checking .sub{color:#c4c4c8}
-  .day.sel{background:#1c1c1e;border-color:#1c1c1e;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-  .day.sel .sub{color:#d4d4d8}
-  .day.today{outline:2px solid rgba(28,28,30,.25);outline-offset:-2px}
-  .day.faded{opacity:.45}
+  .day .sub{font-size:.52rem;font-weight:600;letter-spacing:-.01em;line-height:1.1;min-height:.6rem;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+
+  /* Available: silver text on a raised tile, cyan count */
+  .day.open{background:var(--panel-2);border-color:var(--line);color:var(--silver);cursor:pointer}
+  .day.open:hover{border-color:var(--cyan);background:#16202a}
+  .day.open .sub{color:var(--cyan-lift)}
+  .day.open.few .sub{color:#d9a441}
+  /* Full: readable but plainly out */
+  .day.full{background:#0b0f13;border-color:var(--line-soft);color:#5d6b76;cursor:not-allowed}
+  .day.full .sub{color:#4a5560}
+  /* Still checking */
+  .day.checking{background:var(--panel-2);border-color:var(--line-soft);color:var(--silver-dim);cursor:wait}
+  .day.checking .sub{color:#4a5560}
+  /* Selected */
+  .day.sel{background:var(--cyan);border-color:var(--cyan);color:#eafcff;box-shadow:0 0 0 3px var(--cyan-glow)}
+  .day.sel .sub{color:#bdf0ff}
+  .day.today{outline:2px solid rgba(8,145,178,.45);outline-offset:-2px}
+  .day.faded{opacity:.3}
 
   .cal-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.7rem;flex-wrap:wrap}
-  .key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.75rem;color:#71717a}
+  .key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.75rem;color:var(--silver-dim)}
   .key i{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.3rem;vertical-align:middle}
-  .cal-warn{margin-top:.6rem;font-size:.8rem;color:#b45309;display:none}
-  .cal-warn a{color:#b45309}
+  .cal-warn{margin-top:.6rem;font-size:.8rem;color:#d9a441;display:none}
+  .cal-warn a{color:#f0c67d}
 
   .slots{display:block;margin-top:.2rem}
-  .slot{padding:.6rem 1rem;font-size:.95rem;font-weight:500;font-family:inherit;background:#fff;color:#1c1c1e;border:1px solid #d4d4d8;border-radius:999px;cursor:pointer;transition:all .15s;display:inline-block;margin:0 .5rem .5rem 0}
-  .slot:hover{border-color:#1c1c1e;background:#fafafa}
-  .slot.sel{background:#1c1c1e;color:#fff;border-color:#1c1c1e;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-  .hint{color:#71717a;font-size:.9rem;margin:0}
-  .note{margin:0 0 1rem;padding:1rem 1.1rem;border-radius:10px;font-size:.95rem;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
-  .note strong{display:block;margin-bottom:.2rem}
-  .btn{width:100%;padding:.95rem 1.25rem;font-size:1rem;font-weight:600;font-family:inherit;color:#fff;background:#1c1c1e;border:0;border-radius:10px;cursor:pointer;transition:background .15s,transform .1s}
-  .btn:hover{background:#000}
+  .slot{padding:.58rem 1rem;font-size:.94rem;font-weight:500;font-family:inherit;background:transparent;
+    color:var(--silver);border:1px solid var(--line);border-radius:999px;cursor:pointer;
+    transition:all .15s;display:inline-block;margin:0 .45rem .45rem 0}
+  .slot:hover{border-color:var(--silver-dim);color:var(--white);background:rgba(255,255,255,.03)}
+  .slot.sel{background:var(--cyan);color:#eafcff;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow)}
+  .hint{color:var(--silver-dim);font-size:.88rem;margin:0}
+  .note{margin:0 0 1rem;padding:.95rem 1.05rem;border-radius:10px;font-size:.93rem;
+    background:rgba(245,158,11,.1);color:#f0c67d;border:1px solid rgba(245,158,11,.28)}
+  .note strong{display:block;margin-bottom:.2rem;color:#fbd38d}
+  .btn{width:100%;padding:.92rem 1.25rem;font-size:1rem;font-weight:600;font-family:inherit;color:#eafcff;
+    background:var(--cyan);border:0;border-radius:10px;cursor:pointer;transition:background .15s,transform .1s}
+  .btn:hover{background:var(--cyan-lift)}
   .btn:active{transform:scale(.99)}
-  .btn:disabled{background:#d4d4d8;color:#71717a;cursor:default}
-  #msg{margin-top:1.25rem;padding:1rem 1.1rem;border-radius:10px;font-size:.95rem;display:none;word-break:break-word}
-  #msg.err{display:block;background:#fef2f2;color:#b42318;border:1px solid #fecaca}
-  #msg.ok{display:block;background:#f0fdf4;color:#15803d;border:1px solid #bbf7d0}
+  .btn:disabled{background:#1a2129;color:#5d6b76;cursor:default}
+  #msg{margin-top:1.2rem;padding:.95rem 1.05rem;border-radius:10px;font-size:.94rem;display:none;word-break:break-word}
+  #msg.err{display:block;background:rgba(180,35,24,.14);color:#f4a8a0;border:1px solid #4a2226}
+  #msg.ok{display:block;background:rgba(14,116,144,.16);color:#7fd8ef;border:1px solid rgba(8,145,178,.4)}
   #msg a{color:inherit;font-weight:600}
 
-  /* Tighter cells on small phones */
   @media (max-width:420px){
     .wrap{padding:1.75rem 1rem 3rem}
     .cal{padding:.7rem .6rem .8rem}
@@ -83,12 +107,12 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="back" href="index.html">&larr; Back</a>
-  <h1>Book an appointment</h1>
-  <p class="sub">Pick a date and time, and we'll confirm your booking by text shortly.</p>
+  <a class="back" href="index.html">&larr; Back to Newly Visioned</a>
+  <h1>Book a free call</h1>
+  <p class="sub">Pick a time that suits you. No charge, no obligation — we'll confirm by text.</p>
 
   <div class="field">
-    <label for="service">Service</label>
+    <label for="service">What's the call about?</label>
     <select id="service"></select>
   </div>
 
@@ -105,10 +129,10 @@
       <div class="cal-grid" id="calGrid"></div>
       <div class="cal-foot">
         <div class="key">
-          <span><i style="background:#1c1c1e"></i>Available</span>
-          <span><i style="background:#b45309"></i>Few left</span>
-          <span><i style="background:#a1a1aa"></i>Full</span>
-          <span><i style="background:#e6e6e8"></i>Closed or too far out</span>
+          <span><i style="background:#0891b2"></i>Available</span>
+          <span><i style="background:#d9a441"></i>Few left</span>
+          <span><i style="background:#5d6b76"></i>Full</span>
+          <span><i style="background:#1d262e"></i>Closed or too far out</span>
         </div>
         <span class="hint" id="dateHint"></span>
       </div>
@@ -124,9 +148,9 @@
 
   <div class="field"><label for="name">Name</label><input id="name" placeholder="Your name"></div>
   <div class="field"><label for="phone">Mobile number</label><input id="phone" type="tel" inputmode="tel" placeholder="(901) 555-0123"></div>
-  <div class="field"><label for="notes">Notes</label><textarea id="notes" placeholder="Anything we should know? (optional)"></textarea></div>
+  <div class="field"><label for="notes">What do you need?</label><textarea id="notes" placeholder="A sentence or two about your business and what you're after. (optional)"></textarea></div>
 
-  <button class="btn" id="book">Request booking</button>
+  <button class="btn" id="book">Request this call</button>
   <p id="msg"></p>
 </div>
 
@@ -136,8 +160,7 @@
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const DOW_SHORT  = ['S','M','T','W','T','F','S'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-let openDays = [1,2,3,4,5];
-let businessName = 'this business';
+let openDays = [1,2,3,4,5,6];
 let maxDaysAhead = 30;
 let minNoticeHours = 8;
 let chosen = null;
@@ -152,16 +175,16 @@ function friendly(e) {
   const raw = ((e && (e.message || e.error_description || e.details)) || '').toString();
   const m = raw.toLowerCase();
   if (!raw) return 'Something went wrong. Please try again in a moment.';
-  if (m.includes('could not find the table') || m.includes('does not exist')) return 'Something is misconfigured on our end. Please contact us and we will fix it.';
-  if (m.includes('email')) return 'We could not save your booking. Please try again in a moment.';
+  if (m.includes('could not find the table') || m.includes('does not exist')) return 'Something is misconfigured on our end. Please try again shortly.';
+  if (m.includes('email')) return 'We could not save your request. Please try again in a moment.';
   if (m.includes('just taken') || m.includes('not available')) return 'Sorry \u2014 that time was just taken by someone else. Please pick another time.';
   if (m.includes('name is required')) return 'Please enter your name.';
   if (m.includes('mobile number') || m.includes('phone')) return 'Please enter a mobile number we can reach you on.';
   if (m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed')) return 'We could not reach the server. Check your internet connection and try again.';
-  if (m.includes('permission') || m.includes('denied') || m.includes('row-level security')) return 'Something is misconfigured on our end. Please contact us and we will fix it.';
+  if (m.includes('permission') || m.includes('denied') || m.includes('row-level security')) return 'Something is misconfigured on our end. Please try again shortly.';
   if (m.includes('invalid input syntax') || m.includes('date/time')) return 'That date does not look right. Please pick another one.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many attempts just now. Wait a moment and try again.';
-  return 'We could not save your booking. Please try again in a moment.';
+  return 'We could not save your request. Please try again in a moment.';
 }
 
 function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -182,7 +205,6 @@ function openDaysText() {
   if (names.length === 1) return names[0];
   return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
-
 // A plain notice shown in place of the time buttons.
 function noteBox(html) {
   const box = document.createElement('div');
@@ -190,7 +212,6 @@ function noteBox(html) {
   box.innerHTML = html;
   $('slots').appendChild(box);
 }
-
 // Short label for the tiny space under a date: "8", "2", "full"
 function subLabel(state, n) {
   if (state === 'open' || state === 'few') return String(n);
@@ -315,9 +336,8 @@ function selectDate(iso) { selected = iso; renderCalendar(); loadSlots(); }
 
 async function loadSettings() {
   try {
-    const { data } = await sb.from('settings').select('business_name, max_days_ahead, min_notice_hours').eq('id', 1).single();
+    const { data } = await sb.from('settings').select('max_days_ahead, min_notice_hours').eq('id', 1).single();
     if (data) {
-      if (data.business_name) businessName = data.business_name;
       if (data.max_days_ahead) maxDaysAhead = data.max_days_ahead;
       if (data.min_notice_hours != null) minNoticeHours = data.min_notice_hours;
     }
@@ -335,7 +355,7 @@ async function loadServices() {
   services = data || [];
   const sel = $('service');
   if (!services.length) {
-    sel.innerHTML = '<option value="">No services available yet</option>';
+    sel.innerHTML = '<option value="">No call types available yet</option>';
     sel.disabled = true;
     $('book').disabled = true;
     noteBox('<strong>Online booking is not open yet</strong>Please check back soon.');
@@ -343,8 +363,9 @@ async function loadServices() {
   }
   sel.disabled = false;
   $('book').disabled = false;
+  // Names and lengths only \u2014 these calls are free, so no price is shown.
   sel.innerHTML = services.map(s =>
-    `<option value="${s.id}">${s.name} \u2014 ${s.duration_minutes} min, ${fmtMoney(s.price_cents)}</option>`).join('');
+    `<option value="${s.id}">${s.name} \u00b7 ${s.duration_minutes} min</option>`).join('');
   renderCalendar();
   countSlotsForVisibleMonth();
 }
@@ -364,13 +385,13 @@ async function loadSlots() {
     hint.style.display = 'none';
     const weeks = Math.round(away / 7);
     const when = away > 60 ? ('about ' + Math.round(away / 30) + ' months') : ('about ' + weeks + ' week' + (weeks === 1 ? '' : 's'));
-    noteBox(`<strong>${dayLabel(selected)} is not open for online booking yet</strong>That date is ${when} away, and we only take online bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`);
+    noteBox(`<strong>${dayLabel(selected)} is not open for booking yet</strong>That date is ${when} away, and we only take bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`);
     return;
   }
 
   if (!openDays.includes(dow)) {
     hint.style.display = 'none';
-    noteBox(`<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take appointments. Please choose ${openDaysText()}.`);
+    noteBox(`<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take calls. Please choose ${openDaysText()}.`);
     return;
   }
 
@@ -383,7 +404,7 @@ async function loadSlots() {
     if (away === 0 && new Date().getHours() + minNoticeHours >= 24) {
       noteBox(`<strong>Nothing left today</strong>We need at least ${minNoticeHours} hours' notice, so today is no longer bookable online. Please choose another date.`);
     } else {
-      noteBox(`<strong>No times left on ${dayLabel(selected)}</strong>Every online time that day is already taken. Please try another date.`);
+      noteBox(`<strong>No times left on ${dayLabel(selected)}</strong>Every time that day is already taken. Please try another date.`);
     }
     return;
   }
@@ -406,9 +427,9 @@ async function loadSlots() {
 $('book').onclick = async () => {
   if (!$('name').value.trim()) return showErr('Please enter your name.');
   const entered = $('phone').value.trim();
-  if (!entered) return showErr('Please enter your mobile number so we can confirm your booking.');
+  if (!entered) return showErr('Please enter a mobile number so we can confirm your call.');
   if (entered.replace(/\D/g, '').length < 10) return showErr('That mobile number looks too short. Please check it and try again.');
-  if (!chosen) return showErr('Please pick a time before requesting your booking.');
+  if (!chosen) return showErr('Please pick a time before requesting your call.');
 
   const btn = $('book');
   btn.disabled = true; btn.textContent = 'Sending\u2026';
@@ -416,11 +437,11 @@ $('book').onclick = async () => {
     p_service_id: $('service').value, p_start_at: chosen,
     p_name: $('name').value, p_email: null, p_phone: entered, p_notes: $('notes').value || null
   });
-  btn.disabled = false; btn.textContent = 'Request booking';
+  btn.disabled = false; btn.textContent = 'Request this call';
   if (error) { showErr(friendly(error)); return loadSlots(); }
   const link = location.href.replace(/booking\.html.*$/, 'manage.html?token=' + data[0].manage_token);
   $('msg').className = 'ok';
-  $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until confirmed \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
+  $('msg').innerHTML = `<strong>Request sent for ${fmtTime(chosen)}.</strong><br>It's pending until we confirm \u2014 we'll text you at ${entered}.<br><br>Save this link to view, cancel or reschedule:<br><a href="${link}">${link}</a>`;
   $('name').value = $('phone').value = $('notes').value = '';
   selected = null; slotCounts = {}; checking = {};
   renderCalendar();
