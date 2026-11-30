@@ -3,90 +3,247 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Book an Appointment</title>
+<title>Newly Visioned — Websites businesses actually want</title>
+<meta name="description" content="Newly Visioned builds the website your business actually wants, without the ridiculous price tag. Book a free call.">
 <style>
+  :root{
+    --bg:#07090b;--panel:#0e1216;--panel-2:#121820;
+    --line:#1d262e;--line-soft:#161d24;
+    --silver:#c3ccd4;--silver-dim:#7d8a95;--white:#eef3f6;
+    --cyan:#0e7490;--cyan-lift:#0891b2;--cyan-glow:rgba(14,116,144,.28);
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1c1c1e;background:#f7f7f8;line-height:1.5}
-  .wrap{max-width:960px;margin:0 auto;padding:0 1.25rem}
-  header{background:#fff;border-bottom:1px solid #e6e6e8;padding:1.1rem 0;position:sticky;top:0;z-index:10}
-  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-  .brand{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
-  .brand span{color:#6b6b70;font-weight:400;font-size:.9rem;display:block;letter-spacing:0;margin-top:.1rem}
-  .nav{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
-  a.btn,button.btn{display:inline-block;background:#1c1c1e;color:#fff;text-decoration:none;border:0;border-radius:8px;padding:.65rem 1.15rem;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .15s,transform .1s}
-  a.btn:hover,button.btn:hover{background:#000}
-  a.btn:active,button.btn:active{transform:scale(.99)}
-  a.btn.ghost{background:#fff;color:#1c1c1e;border:1px solid #d4d4d8}
-  a.btn.ghost:hover{background:#f0f0f2;border-color:#a1a1aa}
-  a.btn.staff{background:#fff;color:#52525b;border:1px solid #e6e6e8;font-weight:500;font-size:.88rem;padding:.55rem 1rem;display:inline-flex;align-items:center;gap:.45rem}
-  a.btn.staff:hover{background:#f0f0f2;color:#1c1c1e;border-color:#a1a1aa}
-  a.btn.staff svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-  .hero{padding:3.5rem 0 2.5rem}
-  .hero h1{font-size:2.4rem;line-height:1.15;letter-spacing:-.02em;margin:0 0 .8rem;max-width:20ch}
-  .hero p{font-size:1.1rem;color:#52525b;max-width:52ch;margin:0 0 1.6rem}
-  .hero .cta{display:flex;gap:.7rem;flex-wrap:wrap}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:0 0 3rem}
-  .card{background:#fff;border:1px solid #e6e6e8;border-radius:12px;padding:1.4rem}
-  .card h3{margin:0 0 .5rem;font-size:1rem}
-  .card p{margin:0;color:#52525b;font-size:.92rem}
-  .num{display:inline-flex;align-items:center;justify-content:center;width:1.9rem;height:1.9rem;border-radius:50%;background:#1c1c1e;color:#fff;font-size:.85rem;font-weight:700;margin-bottom:.8rem}
-  footer{border-top:1px solid #e6e6e8;background:#fff;padding:1.6rem 0;color:#6b6b70;font-size:.87rem}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--silver);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 1.5rem}
+  a{color:inherit}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(7,9,11,.85);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line-soft)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+  .mark{width:2.1rem;height:2.1rem;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--cyan-lift),var(--cyan));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:.85rem;color:#eafcff;letter-spacing:-.03em;
+    box-shadow:0 0 0 1px rgba(8,145,178,.35), 0 6px 18px -6px var(--cyan-glow)}
+  .wordmark{font-weight:700;font-size:1.06rem;color:var(--white);letter-spacing:-.02em;line-height:1.2}
+  .wordmark em{display:block;font-style:normal;font-weight:400;font-size:.74rem;color:var(--silver-dim);letter-spacing:.05em;text-transform:uppercase;margin-top:.15rem}
+  .nav{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .nav a{text-decoration:none}
+
+  .btn{display:inline-block;border:0;border-radius:9px;cursor:pointer;font-family:inherit;
+    font-weight:600;font-size:.93rem;padding:.68rem 1.2rem;text-decoration:none;
+    transition:background .16s,border-color .16s,color .16s,transform .1s}
+  .btn:active{transform:scale(.985)}
+  .btn-solid{background:var(--cyan);color:#eafcff}
+  .btn-solid:hover{background:var(--cyan-lift)}
+  .btn-line{background:transparent;color:var(--silver);border:1px solid var(--line)}
+  .btn-line:hover{border-color:var(--silver-dim);color:var(--white);background:rgba(255,255,255,.03)}
+  .btn-quiet{background:transparent;color:var(--silver-dim);font-weight:500;font-size:.85rem;
+    padding:.5rem .8rem;display:inline-flex;align-items:center;gap:.4rem}
+  .btn-quiet:hover{color:var(--white)}
+  .btn-quiet svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  .hero{position:relative;padding:5rem 0 4rem;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset:-30% 40% 30% -10%;pointer-events:none;
+    background:radial-gradient(ellipse at 30% 30%, var(--cyan-glow), transparent 65%)}
+  .hero .wrap{position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:600;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--cyan-lift);margin:0 0 1.2rem}
+  .eyebrow::before{content:"";width:1.6rem;height:1px;background:var(--cyan);display:inline-block}
+  h1{margin:0 0 1.1rem;color:var(--white);font-size:clamp(2rem,5vw,3.1rem);
+    line-height:1.1;letter-spacing:-.03em;font-weight:800;max-width:20ch}
+  h1 span{background:linear-gradient(100deg,var(--cyan-lift),#3dd6f5);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:clamp(1rem,2vw,1.16rem);color:var(--silver);max-width:54ch;margin:0 0 2rem}
+  .cta{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+  .cta-note{font-size:.85rem;color:var(--silver-dim);margin:1rem 0 0}
+
+  section{padding:3.5rem 0}
+  .rule{border-top:1px solid var(--line-soft)}
+  h2{font-size:1.5rem;letter-spacing:-.025em;color:var(--white);margin:0 0 .6rem;font-weight:700}
+  .kicker{font-size:.75rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan-lift);margin:0 0 .7rem}
+  .section-lede{color:var(--silver-dim);max-width:56ch;margin:0 0 2rem}
+
+  .grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .tile{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:1.5rem;transition:border-color .18s,background .18s}
+  .tile:hover{border-color:var(--line);background:var(--panel-2)}
+  .tile h3{margin:.9rem 0 .45rem;font-size:1rem;color:var(--white);font-weight:650;letter-spacing:-.01em}
+  .tile p{margin:0;font-size:.92rem;color:var(--silver-dim)}
+  .ico{width:2.2rem;height:2.2rem;border-radius:10px;background:rgba(8,145,178,.12);
+    border:1px solid rgba(8,145,178,.3);display:flex;align-items:center;justify-content:center;color:var(--cyan-lift)}
+  .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .steps{counter-reset:s;display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .step{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:1.5rem}
+  .step::before{counter-increment:s;content:counter(s);display:flex;align-items:center;justify-content:center;
+    width:1.75rem;height:1.75rem;border-radius:50%;background:var(--cyan);color:#eafcff;
+    font-size:.8rem;font-weight:700;margin-bottom:.9rem}
+  .step h3{margin:0 0 .35rem;font-size:.98rem;color:var(--white);font-weight:650}
+  .step p{margin:0;font-size:.9rem;color:var(--silver-dim)}
+
+  .band{background:var(--panel);border:1px solid var(--line-soft);border-radius:16px;padding:2.2rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;position:relative;overflow:hidden}
+  .band::before{content:"";position:absolute;inset:0 55% 0 0;pointer-events:none;
+    background:radial-gradient(ellipse at 20% 50%, var(--cyan-glow), transparent 70%)}
+  .band > *{position:relative}
+  .band h2{margin:0 0 .35rem}
+  .band p{margin:0;color:var(--silver-dim);font-size:.95rem;max-width:46ch}
+
+  .hours{display:flex;gap:2.5rem;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:1.6rem;margin-top:2rem}
+  .hours div{font-size:.9rem}
+  .hours b{display:block;color:var(--white);font-weight:600;font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;margin-bottom:.35rem}
+  .hours span{color:var(--silver-dim)}
+  .hours a{color:var(--cyan-lift);text-decoration:none}
+  .hours a:hover{text-decoration:underline}
+
+  footer{border-top:1px solid var(--line-soft);padding:2rem 0;margin-top:2rem}
   footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-  footer a{color:#52525b}
-  footer a.staff-link{color:#8a8a92;text-decoration:none;font-size:.83rem}
-  footer a.staff-link:hover{color:#1c1c1e;text-decoration:underline}
+  footer p{margin:0;font-size:.85rem;color:var(--silver-dim)}
+  footer a{text-decoration:none;color:var(--silver-dim);font-size:.85rem}
+  footer a:hover{color:var(--white)}
+  .foot-links{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+  .staff{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--line-soft);
+    border-radius:8px;padding:.45rem .8rem;color:var(--silver-dim);font-size:.82rem}
+  .staff:hover{color:var(--white);border-color:var(--line)}
+  .staff svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+  @media(max-width:640px){
+    .hero{padding:3.5rem 0 2.5rem}
+    .band{padding:1.6rem}
+    section{padding:2.5rem 0}
+    .wrap{padding:0 1.15rem}
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="wrap">
-    <div class="brand">Your Business<span>Book online, 24/7</span></div>
-    <div class="nav">
-      <a class="btn staff" href="admin.html" title="Staff and owner sign in">
+  <div class="wrap bar">
+    <a class="logo" href="index.html">
+      <span class="mark">NV</span>
+      <span class="wordmark">Newly Visioned<em>Websites, done right</em></span>
+    </a>
+    <nav class="nav">
+      <a class="btn btn-quiet" href="admin.html">
         <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         Employee sign in
       </a>
-      <a class="btn" href="booking.html">Book now</a>
-    </div>
+      <a class="btn btn-solid" href="booking.html">Book a free call</a>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <h1>Book your appointment in under a minute.</h1>
-    <p>Pick a service, choose a time that works, and you're set. You'll get a private link to reschedule or cancel whenever you need.</p>
-    <div class="cta">
-      <a class="btn" href="booking.html">Book an appointment</a>
-      <a class="btn ghost" href="manage.html">Manage a booking</a>
+<main>
+
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Free consultation</p>
+      <h1>A website your business <span>actually wants</span>.</h1>
+      <p class="lede">
+        Most agencies quote thousands and take months. We build the site you need,
+        hand it over, and skip the ridiculous price tag. Start with a free call —
+        tell us what you're after and we'll tell you what it takes.
+      </p>
+      <div class="cta">
+        <a class="btn btn-solid" href="booking.html">Book a free call</a>
+        <a class="btn btn-line" href="manage.html">Manage a booking</a>
+      </div>
+      <p class="cta-note">No cost, no obligation. Pick any open time and we'll confirm by text.</p>
+    </div>
+  </div>
+
+  <section class="rule">
+    <div class="wrap">
+      <p class="kicker">What we do</p>
+      <h2>Built for businesses that need to get found.</h2>
+      <p class="section-lede">Whether you've got nothing yet or a site that's letting you down, we'll sort the practical part first.</p>
+
+      <div class="grid">
+        <div class="tile">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 14h6"/></svg></div>
+          <h3>New websites</h3>
+          <p>From nothing to live. Structure, design and the pages that actually bring in enquiries.</p>
+        </div>
+        <div class="tile">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+          <h3>Rebuilds</h3>
+          <p>An old site that's slow, dated or broken on phones. Modernised without starting from zero.</p>
+        </div>
+        <div class="tile">
+          <div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+          <h3>Reviews</h3>
+          <p>Bring a site you already have and we'll tell you plainly what's working and what isn't.</p>
+        </div>
+        <div class="tile">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <h3>Ongoing support</h3>
+          <p>Already a client? Book a call and we'll get whatever needs fixing sorted out.</p>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="cards">
-    <div class="card">
-      <div class="num">1</div>
-      <h3>Choose a service</h3>
-      <p>See what's available and what it costs before you commit to anything.</p>
-    </div>
-    <div class="card">
-      <div class="num">2</div>
-      <h3>Pick your time</h3>
-      <p>Only genuinely open slots show up, so you can't double-book yourself or anyone else.</p>
-    </div>
-    <div class="card">
-      <div class="num">3</div>
-      <h3>Get confirmed</h3>
-      <p>Your request comes straight through, and you'll be notified once it's approved.</p>
+  <section class="rule">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>Three steps, no sales pitch.</h2>
+      <p class="section-lede">No forms to fill in, no quotes to chase. Just pick a time that suits you.</p>
+
+      <div class="steps">
+        <div class="step">
+          <h3>Pick a call</h3>
+          <p>Choose the type of call and a time from the calendar. Times update live — if you can see it, it's open.</p>
+        </div>
+        <div class="step">
+          <h3>Tell us the job</h3>
+          <p>A few sentences about what you need. Leave your number and we'll confirm the booking by text.</p>
+        </div>
+        <div class="step">
+          <h3>We take it from there</h3>
+          <p>On the call we'll talk scope and give you a straight answer on cost and timing.</p>
+        </div>
+      </div>
     </div>
   </section>
+
+  <section class="rule">
+    <div class="wrap">
+      <div class="band">
+        <div>
+          <h2>Book a free call.</h2>
+          <p>No charge, no obligation. See what's open and grab a slot.</p>
+        </div>
+        <a class="btn btn-solid" href="booking.html">Book a free call</a>
+      </div>
+
+      <div class="hours">
+        <div><b>Call times</b><span>Monday to Saturday<br>10:00am – 8:00pm</span></div>
+        <div><b>Booking window</b><span>Up to 30 days ahead<br>At least 8 hours' notice</span></div>
+        <div><b>Already booked?</b><span><a href="manage.html">Manage your appointment</a></span></div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
   <div class="wrap">
-    <span>Need to change an appointment? Use the private link from your booking, or <a href="manage.html">open it here</a>.</span>
-    <a class="staff-link" href="admin.html">Staff sign in</a>
+    <p>&copy; <span id="yr">2026</span> Newly Visioned. Websites businesses actually want.</p>
+    <div class="foot-links">
+      <a href="booking.html">Book a call</a>
+      <a href="manage.html">Manage a booking</a>
+      <a class="staff" href="admin.html">
+        <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Staff
+      </a>
+    </div>
   </div>
 </footer>
 
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
 </body>
 </html>
