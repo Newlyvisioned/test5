@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="format-detection" content="telephone=yes">
 <title>Book an Appointment</title>
 <style>
   *{box-sizing:border-box}
@@ -63,15 +62,6 @@
   .hint{color:#71717a;font-size:.9rem;margin:0}
   .note{margin:0 0 1rem;padding:1rem 1.1rem;border-radius:10px;font-size:.95rem;background:#fffbeb;color:#92400e;border:1px solid #fde68a}
   .note strong{display:block;margin-bottom:.2rem}
-  .callbox{margin:0 0 1rem;padding:1.1rem;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
-  .callbox.tame{background:#f8fafc;border-color:#e2e8f0;color:#334155}
-  .callbox .lead{display:block;font-weight:700;margin-bottom:.35rem}
-  .callbox .why{display:block;margin-bottom:.9rem;font-size:.95rem}
-  .callbox .num{display:block;text-align:center;font-size:1.05rem;font-weight:700;letter-spacing:.02em;margin-bottom:.9rem}
-  .callbtn{display:block;text-align:center;padding:.9rem 1rem;background:#991b1b;color:#fff;text-decoration:none;border-radius:10px;font-weight:700;font-size:1.05rem;line-height:1.3}
-  .callbox.tame .callbtn{background:#334155}
-  .callbtn:hover,.callbtn:active{background:#7f1d1d;color:#fff}
-  .callbox.tame .callbtn:hover{background:#1e293b}
   .btn{width:100%;padding:.95rem 1.25rem;font-size:1rem;font-weight:600;font-family:inherit;color:#fff;background:#1c1c1e;border:0;border-radius:10px;cursor:pointer;transition:background .15s,transform .1s}
   .btn:hover{background:#000}
   .btn:active{transform:scale(.99)}
@@ -150,8 +140,6 @@ let openDays = [1,2,3,4,5];
 let businessName = 'this business';
 let maxDaysAhead = 30;
 let minNoticeHours = 8;
-const PHONE_DISPLAY = '(901) 555-0123';
-const PHONE_DIAL    = '+19015550123';
 let chosen = null;
 let services = [];
 let selected = null;
@@ -165,7 +153,7 @@ function friendly(e) {
   const m = raw.toLowerCase();
   if (!raw) return 'Something went wrong. Please try again in a moment.';
   if (m.includes('could not find the table') || m.includes('does not exist')) return 'Something is misconfigured on our end. Please contact us and we will fix it.';
-  if (m.includes('email')) return 'We could not save your booking. Please try again, or call us to book directly.';
+  if (m.includes('email')) return 'We could not save your booking. Please try again in a moment.';
   if (m.includes('just taken') || m.includes('not available')) return 'Sorry \u2014 that time was just taken by someone else. Please pick another time.';
   if (m.includes('name is required')) return 'Please enter your name.';
   if (m.includes('mobile number') || m.includes('phone')) return 'Please enter a mobile number we can reach you on.';
@@ -194,30 +182,13 @@ function openDaysText() {
   if (names.length === 1) return names[0];
   return names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1];
 }
-function callPanel(lead, why, tame) {
-  const box = document.createElement('div');
-  box.className = 'callbox' + (tame ? ' tame' : '');
-  const a = document.createElement('span'); a.className = 'lead'; a.textContent = lead;
-  const b = document.createElement('span'); b.className = 'why'; b.textContent = why;
-  const num = document.createElement('span'); num.className = 'num'; num.textContent = PHONE_DISPLAY;
-  const link = document.createElement('a');
-  link.className = 'callbtn'; link.href = 'tel:' + PHONE_DIAL;
-  link.setAttribute('role','button'); link.textContent = 'Call ' + PHONE_DISPLAY;
-  box.appendChild(a); box.appendChild(b); box.appendChild(num); box.appendChild(link);
-  return box;
-}
+
+// A plain notice shown in place of the time buttons.
 function noteBox(html) {
   const box = document.createElement('div');
   box.className = 'note';
   box.innerHTML = html;
   $('slots').appendChild(box);
-}
-function noteWithCall(html, why) {
-  noteBox(html);
-  $('slots').appendChild(callPanel('Prefer to book by phone?', why, true));
-}
-function callFallback(why) {
-  $('slots').appendChild(callPanel('Not much available online right now', why + ' Please give us a call and we will find a time that works for you.', false));
 }
 
 // Short label for the tiny space under a date: "8", "2", "full"
@@ -367,7 +338,7 @@ async function loadServices() {
     sel.innerHTML = '<option value="">No services available yet</option>';
     sel.disabled = true;
     $('book').disabled = true;
-    callFallback('We have not opened online booking yet.');
+    noteBox('<strong>Online booking is not open yet</strong>Please check back soon.');
     return;
   }
   sel.disabled = false;
@@ -393,19 +364,13 @@ async function loadSlots() {
     hint.style.display = 'none';
     const weeks = Math.round(away / 7);
     const when = away > 60 ? ('about ' + Math.round(away / 30) + ' months') : ('about ' + weeks + ' week' + (weeks === 1 ? '' : 's'));
-    noteWithCall(
-      `<strong>${dayLabel(selected)} is not open for online booking yet</strong>That date is ${when} away, and we only take online bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`,
-      'We can often still fit you in around it.'
-    );
+    noteBox(`<strong>${dayLabel(selected)} is not open for online booking yet</strong>That date is ${when} away, and we only take online bookings up to ${maxDaysAhead} days ahead. It will open up as it gets closer.`);
     return;
   }
 
   if (!openDays.includes(dow)) {
     hint.style.display = 'none';
-    noteWithCall(
-      `<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take appointments. Please choose ${openDaysText()}.`,
-      'If you need that day in particular, ask us.'
-    );
+    noteBox(`<strong>We're closed on ${DAY_NAMES[dow]}s</strong>${dayLabel(selected)} is not a day we take appointments. Please choose ${openDaysText()}.`);
     return;
   }
 
@@ -416,9 +381,9 @@ async function loadSlots() {
   if (!data.length) {
     hint.style.display = 'none';
     if (away === 0 && new Date().getHours() + minNoticeHours >= 24) {
-      callFallback(`We need at least ${minNoticeHours} hours' notice, so today has already closed for online booking.`);
+      noteBox(`<strong>Nothing left today</strong>We need at least ${minNoticeHours} hours' notice, so today is no longer bookable online. Please choose another date.`);
     } else {
-      callFallback(`Every online time on ${dayLabel(selected)} is already taken.`);
+      noteBox(`<strong>No times left on ${dayLabel(selected)}</strong>Every online time that day is already taken. Please try another date.`);
     }
     return;
   }
